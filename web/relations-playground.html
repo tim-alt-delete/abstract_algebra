@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relations &amp; Mappings Playground</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --text: #1d1b16;
+    --muted: #6b675f;
+    --border: #d9d4c8;
+    --accent: #8a5a2b;
+    --accent-soft: #f0e1cc;
+    --dim-fill: #d8d4c8;
+    --dim-stroke: #a39d8d;
+    --lit-fill: #ffb703;
+    --lit-glow: rgba(255, 183, 3, 0.65);
+    --true-color: #9a6a16;
+    --false-color: #6b675f;
+    --good: #3d7a3d;
+    --bad: #a8402f;
+    --code-bg: #efece3;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b;
+      --panel: #212227;
+      --text: #ece9e2;
+      --muted: #a3a097;
+      --border: #3a3b40;
+      --accent: #e2a84f;
+      --accent-soft: #3a2f1d;
+      --dim-fill: #32333a;
+      --dim-stroke: #55565e;
+      --lit-fill: #ffb703;
+      --lit-glow: rgba(255, 183, 3, 0.55);
+      --true-color: #ffcf7a;
+      --false-color: #8d8a80;
+      --good: #6fbf6f;
+      --bad: #e0776a;
+      --code-bg: #2a2b31;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  body { padding-bottom: 3rem; }
+  header.app-header {
+    padding: 1.25rem 1rem 0.5rem;
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+  header.app-header h1 { margin: 0 0 0.15rem; font-size: 1.5rem; }
+  header.app-header p.subtitle { margin: 0 0 1rem; color: var(--muted); font-size: 0.95rem; }
+  nav.tabs {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 1rem;
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  nav.tabs button {
+    appearance: none;
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 0.55rem 0.9rem;
+    border-radius: 8px 8px 0 0;
+    font-size: 0.92rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  nav.tabs button[aria-selected="true"] {
+    background: var(--panel);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: var(--shadow);
+  }
+  nav.tabs button:hover { color: var(--text); }
+  main { max-width: 1040px; margin: 0 auto; padding: 1rem; }
+  .panel {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0 10px 10px 10px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .panel.active { display: block; }
+  .panel h2 { margin-top: 0; font-size: 1.15rem; }
+  .panel > p.help { color: var(--muted); font-size: 0.92rem; margin-top: -0.25rem; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; margin: 0.75rem 0; background: var(--bg); }
+  .row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+  .col { flex: 1 1 280px; min-width: 260px; }
+  .controls { display: flex; gap: 0.9rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.6rem; font-size: 0.92rem; }
+  .controls label { font-weight: 600; }
+
+  .lamps { display: flex; gap: 0.9rem; flex-wrap: wrap; margin: 0.75rem 0; }
+  .lamp { text-align: center; width: 128px; padding: 0.65rem 0.4rem 0.5rem; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); }
+  .lamp .bulb {
+    margin: 0 auto 0.4rem; width: 2.6rem; height: 2.6rem; border-radius: 50%;
+    background: var(--dim-fill); border: 2px solid var(--dim-stroke);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 700; color: var(--muted);
+    transition: background 0.2s, box-shadow 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .lamp.lit .bulb { background: var(--lit-fill); border-color: var(--lit-fill); color: #3a2b00; box-shadow: 0 0 14px var(--lit-glow); }
+  .lamp .label { font-size: 0.92rem; font-weight: 700; }
+  .lamp .state { font-size: 0.8rem; margin-top: 0.15rem; font-weight: 700; }
+  .lamp.lit .state { color: var(--true-color); }
+  .lamp:not(.lit) .state { color: var(--false-color); }
+  .lamp .why { font-size: 0.72rem; color: var(--muted); margin-top: 0.2rem; min-height: 1.6em; }
+
+  select, input[type="text"] {
+    font-size: 0.92rem; padding: 0.35rem 0.5rem; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  }
+  button.btn {
+    appearance: none; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    padding: 0.4rem 0.8rem; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+  }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn:hover { filter: brightness(1.05); }
+  button.btn[disabled] { opacity: 0.5; cursor: default; }
+  button.btn.small { padding: 0.25rem 0.55rem; font-size: 0.8rem; }
+
+  .pill { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+  .pill.good { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+  .pill.neutral { background: var(--code-bg); color: var(--muted); }
+
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.05rem 0.3rem; border-radius: 4px; }
+
+  table.grid-table { border-collapse: collapse; margin: 0 auto; }
+  table.grid-table th, table.grid-table td { border: 1px solid var(--border); text-align: center; }
+  table.grid-table th { background: var(--code-bg); font-size: 0.85rem; padding: 0.3rem 0.5rem; }
+  table.grid-table td.cell {
+    width: 2.4rem; height: 2.4rem; cursor: pointer; background: var(--panel);
+    transition: background 0.15s;
+  }
+  table.grid-table td.cell:hover { background: var(--accent-soft); }
+  table.grid-table td.cell.lit { background: var(--lit-fill); }
+  table.grid-table td.cell.lit::after { content: '\2022'; color: #3a2b00; font-weight: 900; }
+  table.grid-table td.rowbadge { font-size: 0.72rem; font-weight: 700; padding: 0 0.4rem; }
+  table.grid-table td.rowbadge.ok { color: var(--good); }
+  table.grid-table td.rowbadge.bad { color: var(--bad); }
+  table.grid-table td.corner { background: var(--panel); border: none; }
+
+  .diagram-wrap { text-align: center; }
+  svg.reldiagram { max-width: 100%; height: auto; }
+  .col-box { fill: var(--bg); stroke: var(--border); stroke-width: 2; }
+  .col-label { font-size: 20px; font-weight: 800; fill: var(--text); text-anchor: middle; }
+  .node-dot { fill: var(--dim-fill); stroke: var(--dim-stroke); stroke-width: 2; cursor: pointer; }
+  .node-dot.armed { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 3; }
+  .node-dot.witness { stroke: var(--bad); stroke-width: 3.5; }
+  .node-dot.witness-dashed { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 4 3; }
+  .node-dot.readonly { cursor: default; }
+  .node-dot.inclass0 { fill: #ffb703; }
+  .node-dot.inclass1 { fill: #6fa8dc; }
+  .node-dot.inclass2 { fill: #93c47d; }
+  .node-dot.inclass3 { fill: #e06666; }
+  .node-dot.inclass4 { fill: #c27ba0; }
+  .node-dot.inclass5 { fill: #8e7cc3; }
+  .node-label { font-size: 15px; font-weight: 700; fill: var(--text); }
+  .edge-path { fill: none; stroke: var(--dim-stroke); stroke-width: 2.25; cursor: pointer; }
+  .edge-path.witness { stroke: var(--bad); stroke-width: 3; }
+  .edge-path.g-edge { stroke: var(--accent); }
+  .edge-path.loop { stroke: var(--dim-stroke); }
+  .hint { font-size: 0.82rem; color: var(--muted); margin-top: 0.4rem; min-height: 1.3rem; }
+
+  .quiz-score { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.75rem; font-weight: 700; }
+  .quiz-score .streak { color: var(--accent); }
+  .toggles { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
+  button.toggle {
+    display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; border-radius: 999px;
+    border: 2px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+    font-size: 0.88rem; font-weight: 600;
+  }
+  button.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+
+  footer.app-footer { max-width: 1040px; margin: 1.5rem auto 0; padding: 0 1rem; color: var(--muted); font-size: 0.85rem; }
+  kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0.05rem 0.4rem; font-family: ui-monospace, monospace; background: var(--code-bg); }
+  #selftest-output { white-space: pre-wrap; font-size: 0.85rem; background: var(--code-bg); padding: 1rem; border-radius: 8px; max-width: 1040px; margin: 1rem auto; }
+  .hidden { display: none !important; }
+  .legend { font-size: 0.8rem; color: var(--muted); margin-top: 0.4rem; }
+  .legend .sw { display:inline-block; width:0.8em; height:0.8em; border-radius:50%; vertical-align:middle; margin-right:0.25em; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Relations &amp; Mappings Playground</h1>
+  <p class="subtitle">A companion to Judson's <em>Abstract Algebra</em>, &sect;1.2.2&ndash;1.2.3. Click dots to draw
+  arrows, build relations, and watch injective/surjective/bijective, composition and equivalence checks run live.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Playground sections">
+  <button role="tab" id="tabbtn-cart" aria-controls="tab-cart" aria-selected="true" data-tab="cart">Cartesian Product</button>
+  <button role="tab" id="tabbtn-func" aria-controls="tab-func" aria-selected="false" data-tab="func">Relations vs Functions</button>
+  <button role="tab" id="tabbtn-isb" aria-controls="tab-isb" aria-selected="false" data-tab="isb">Inj / Surj / Bij</button>
+  <button role="tab" id="tabbtn-comp" aria-controls="tab-comp" aria-selected="false" data-tab="comp">Composition</button>
+  <button role="tab" id="tabbtn-inv" aria-controls="tab-inv" aria-selected="false" data-tab="inv">Inverses</button>
+  <button role="tab" id="tabbtn-equiv" aria-controls="tab-equiv" aria-selected="false" data-tab="equiv">Equivalence Relations</button>
+  <button role="tab" id="tabbtn-quiz" aria-controls="tab-quiz" aria-selected="false" data-tab="quiz">Quiz</button>
+</nav>
+
+<main>
+
+  <!-- ===================== TAB: CARTESIAN PRODUCT ===================== -->
+  <section id="tab-cart" class="panel active" role="tabpanel" aria-labelledby="tabbtn-cart">
+    <h2>A Relation Is Any Subset of A &times; B</h2>
+    <p class="help">Click a dot in A then a dot in B to add or remove a pair (or click any cell in the grid). Every
+      pattern you make &mdash; however messy &mdash; is a legitimate relation.</p>
+
+    <div class="controls">
+      <span id="cart-size-a"></span>
+      <span id="cart-size-b"></span>
+      <select id="cart-preset">
+        <option value="">Presets&hellip;</option>
+        <option value="example125">Example 1.2.5 (A={x,y}, B={1,2,3})</option>
+        <option value="empty">Empty relation</option>
+        <option value="full">All of A &times; B</option>
+        <option value="random">Random relation</option>
+      </select>
+      <button class="btn" id="cart-clear">Clear</button>
+    </div>
+
+    <div class="row">
+      <div class="col diagram-wrap"><div id="cart-diagram"></div></div>
+      <div class="col">
+        <div id="cart-grid"></div>
+        <p class="hint" id="cart-readout"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: RELATIONS VS FUNCTIONS ===================== -->
+  <section id="tab-func" class="panel" role="tabpanel" aria-labelledby="tabbtn-func">
+    <h2>Relations vs. Functions</h2>
+    <p class="help">A <b>mapping</b> (function) is a relation where every element of A has <b>exactly one</b> arrow
+      out. Build any relation and watch the verdict &mdash; and exactly which element breaks the rule.</p>
+
+    <div class="controls">
+      <span id="func-size-a"></span>
+      <span id="func-size-b"></span>
+      <select id="func-preset">
+        <option value="">Presets&hellip;</option>
+        <option value="validfn">A valid function</option>
+        <option value="undefined">Undefined at one point</option>
+        <option value="multivalued">Two arrows from one point</option>
+        <option value="constant">Constant function</option>
+        <option value="random">Random relation</option>
+      </select>
+      <button class="btn" id="func-clear">Clear</button>
+    </div>
+
+    <div class="row">
+      <div class="col diagram-wrap"><div id="func-diagram"></div></div>
+      <div class="col">
+        <div id="func-grid"></div>
+      </div>
+    </div>
+    <div class="card" id="func-verdict"></div>
+    <p class="help" style="margin-bottom:0;">
+      Out of 2<sup>|A|&middot;|B|</sup> = <span id="func-count-rel"></span> possible relations on these sets, only
+      |B|<sup>|A|</sup> = <span id="func-count-fn"></span> of them are functions &mdash; functions are a special,
+      much smaller case of relations.
+    </p>
+  </section>
+
+  <!-- ===================== TAB: INJ / SURJ / BIJ ===================== -->
+  <section id="tab-isb" class="panel" role="tabpanel" aria-labelledby="tabbtn-isb">
+    <h2>Injective, Surjective, Bijective</h2>
+    <p class="help">This tab is function-only: clicking a new target for an element replaces its old arrow. Try to
+      break each lamp &mdash; the app will show you exactly why it can't (or can).</p>
+
+    <div class="controls">
+      <span id="isb-size-a"></span>
+      <span id="isb-size-b"></span>
+      <select id="isb-preset">
+        <option value="">Presets&hellip;</option>
+        <option value="neither">Neither</option>
+        <option value="inj">Injective only</option>
+        <option value="surj">Surjective only</option>
+        <option value="bij">Bijective</option>
+        <option value="random">Random function</option>
+      </select>
+      <button class="btn" id="isb-clear">Clear</button>
+    </div>
+
+    <div class="row">
+      <div class="col diagram-wrap"><div id="isb-diagram"></div></div>
+      <div class="col">
+        <div class="lamps" id="isb-lamps"></div>
+        <p class="hint" id="isb-pigeonhole"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: COMPOSITION ===================== -->
+  <section id="tab-comp" class="panel" role="tabpanel" aria-labelledby="tabbtn-comp">
+    <h2>Composition (Theorem 1.2.15)</h2>
+    <p class="help">Build <code>f : A &rarr; B</code> and <code>g : B &rarr; C</code>. The composite
+      <code>g&compfn;f</code> is drawn underneath. Try to make the hypotheses true but the conclusion false &mdash;
+      you won't be able to.</p>
+
+    <div class="controls">
+      <span id="comp-size-a"></span>
+      <span id="comp-size-b"></span>
+      <span id="comp-size-c"></span>
+      <button class="btn" id="comp-random">Randomize f, g</button>
+      <button class="btn" id="comp-clear">Clear</button>
+    </div>
+
+    <div class="diagram-wrap"><div id="comp-diagram"></div></div>
+    <h3 style="margin-bottom:0.3rem;">g&compfn;f : A &rarr; C</h3>
+    <div class="diagram-wrap"><div id="comp-result"></div></div>
+
+    <div class="lamps" id="comp-lamps"></div>
+  </section>
+
+  <!-- ===================== TAB: INVERSES ===================== -->
+  <section id="tab-inv" class="panel" role="tabpanel" aria-labelledby="tabbtn-inv">
+    <h2>Inverses (Theorem 1.2.20)</h2>
+    <p class="help">Build <code>f : A &rarr; B</code>, then flip every arrow to get the converse relation
+      <code>f<sup>&minus;1</sup> &sube; B &times; A</code>. It's a genuine function &mdash; an inverse &mdash;
+      exactly when <code>f</code> is bijective.</p>
+
+    <div class="controls">
+      <span id="inv-size-a"></span>
+      <span id="inv-size-b"></span>
+      <select id="inv-preset">
+        <option value="">Presets&hellip;</option>
+        <option value="bij">Bijective (has an inverse)</option>
+        <option value="notinj">Not injective</option>
+        <option value="notsurj">Not surjective</option>
+        <option value="random">Random function</option>
+      </select>
+      <button class="btn" id="inv-flip">Flip arrows &rarr;</button>
+      <button class="btn" id="inv-clear">Clear</button>
+    </div>
+
+    <div class="row">
+      <div class="col diagram-wrap">
+        <h3 style="margin-bottom:0.3rem;">f : A &rarr; B</h3>
+        <div id="inv-diagram"></div>
+      </div>
+      <div class="col diagram-wrap">
+        <h3 style="margin-bottom:0.3rem;">f<sup>&minus;1</sup> : B &rarr; A</h3>
+        <div id="inv-result"></div>
+      </div>
+    </div>
+    <div class="card" id="inv-verdict"></div>
+  </section>
+
+  <!-- ===================== TAB: EQUIVALENCE RELATIONS ===================== -->
+  <section id="tab-equiv" class="panel" role="tabpanel" aria-labelledby="tabbtn-equiv">
+    <h2>Equivalence Relations (&sect;1.2.3)</h2>
+    <p class="help">Build a relation on a single set X. When reflexive, symmetric and transitive all hold, the dots
+      are coloured by equivalence class (Theorem 1.2.25).</p>
+
+    <div class="controls">
+      <span id="equiv-size-x"></span>
+      <select id="equiv-preset">
+        <option value="">Presets&hellip;</option>
+        <option value="equality">Equality</option>
+        <option value="full">All pairs</option>
+        <option value="mod3">Congruence mod 3</option>
+        <option value="exercise28">Symmetric+transitive, not reflexive (Exercise 28)</option>
+        <option value="random">Random relation</option>
+      </select>
+      <button class="btn" id="equiv-refl">+Reflexive closure</button>
+      <button class="btn" id="equiv-symm">+Symmetric closure</button>
+      <button class="btn" id="equiv-trans">+Transitive closure</button>
+      <button class="btn" id="equiv-clear">Clear</button>
+    </div>
+
+    <div class="row">
+      <div class="col diagram-wrap"><div id="equiv-diagram"></div></div>
+      <div class="col">
+        <div id="equiv-grid"></div>
+      </div>
+    </div>
+    <div class="lamps" id="equiv-lamps"></div>
+    <div class="card" id="equiv-classes"></div>
+  </section>
+
+  <!-- ===================== TAB: QUIZ ===================== -->
+  <section id="tab-quiz" class="panel" role="tabpanel" aria-labelledby="tabbtn-quiz">
+    <h2>Quiz</h2>
+    <p class="help">A new prompt every round, checked by the same brute-force logic as the rest of the app.</p>
+    <div class="quiz-score">
+      <span>Score: <span id="quiz-score">0</span></span>
+      <span class="streak">Streak: <span id="quiz-streak">0</span></span>
+      <button class="btn" id="quiz-new" style="margin-left:auto;">New challenge</button>
+    </div>
+    <div id="quiz-card" class="card"></div>
+  </section>
+
+</main>
+
+<pre id="selftest-output" hidden></pre>
+
+<footer class="app-footer">
+  <p>Everything here is computed live from the relation you build &mdash; nothing is a hard-coded "right answer."
+  Open with <code>?selftest</code> in the URL to run the internal self-checks.</p>
+</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Relations & Mappings Playground
+   Single-file, no dependencies. A relation R on A,B is a Set of "i,j"
+   string keys (i = index into A, j = index into B). Every verdict in
+   the UI comes from the pure checker functions in RelEngine below, and
+   the self-test brute-forces them against hand-picked cases.
+   ===================================================================== */
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function el(tag, attrs, children) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'text') e.textContent = attrs[k];
+    else if (k === 'html') e.innerHTML = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  if (children) for (const c of children) if (c) e.appendChild(c);
+  return e;
+}
+function labelsFor(n, kind) {
+  // kind 'num' -> 1,2,3,...   kind 'alpha' -> a,b,c,...
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(kind === 'alpha' ? String.fromCharCode(97 + i) : String(i + 1));
+  return out;
+}
+
+/* =====================================================================
+   RelEngine: pure functions over relations R (Set of "i,j" keys).
+   ===================================================================== */
+const RelEngine = (() => {
+  function key(i, j) { return i + ',' + j; }
+  function has(R, i, j) { return R.has(key(i, j)); }
+  function toggle(R, i, j) { const k = key(i, j); if (R.has(k)) R.delete(k); else R.add(k); }
+  function pairs(R) { return [...R].map((k) => k.split(',').map(Number)); }
+  function clone(R) { return new Set(R); }
+
+  function checkFunction(R, nA, nB) {
+    const perA = new Array(nA).fill(0);
+    for (const k of R) {
+      const i = Number(k.split(',')[0]);
+      if (i >= 0 && i < nA) perA[i]++;
+    }
+    const undefinedAt = [], multiAt = [];
+    for (let i = 0; i < nA; i++) {
+      if (perA[i] === 0) undefinedAt.push(i);
+      else if (perA[i] > 1) multiAt.push(i);
+    }
+    return { ok: undefinedAt.length === 0 && multiAt.length === 0, perA, undefinedAt, multiAt };
+  }
+
+  function functionArray(R, nA) {
+    const f = new Array(nA).fill(-1);
+    for (const k of R) {
+      const [i, j] = k.split(',').map(Number);
+      if (i >= 0 && i < nA) f[i] = j;
+    }
+    return f;
+  }
+
+  function checkInjective(f, nA) {
+    const byJ = new Map();
+    for (let i = 0; i < nA; i++) {
+      if (f[i] === -1) continue;
+      if (!byJ.has(f[i])) byJ.set(f[i], []);
+      byJ.get(f[i]).push(i);
+    }
+    const collisions = [];
+    for (const [j, is] of byJ) if (is.length > 1) collisions.push({ j, is });
+    return { ok: collisions.length === 0, collisions };
+  }
+
+  function checkSurjective(f, nA, nB) {
+    const hit = new Set(f.filter((x) => x !== -1));
+    const missing = [];
+    for (let j = 0; j < nB; j++) if (!hit.has(j)) missing.push(j);
+    return { ok: missing.length === 0, missing };
+  }
+
+  function checkBijective(f, nA, nB) {
+    const inj = checkInjective(f, nA), surj = checkSurjective(f, nA, nB);
+    return { ok: inj.ok && surj.ok, inj, surj };
+  }
+
+  function imageOf(f) { return new Set(f.filter((x) => x !== -1)); }
+
+  function composeFn(f, g) { return f.map((j) => (j === -1 ? -1 : g[j])); }
+
+  function converseRel(R) {
+    const out = new Set();
+    for (const k of R) {
+      const [i, j] = k.split(',').map(Number);
+      out.add(key(j, i));
+    }
+    return out;
+  }
+
+  function functionToRelation(f) {
+    const R = new Set();
+    f.forEach((j, i) => { if (j !== -1) R.add(key(i, j)); });
+    return R;
+  }
+
+  function checkReflexive(R, n) {
+    const missing = [];
+    for (let i = 0; i < n; i++) if (!has(R, i, i)) missing.push(i);
+    return { ok: missing.length === 0, missing };
+  }
+  function checkSymmetric(R, n) {
+    const bad = [];
+    for (const k of R) {
+      const [i, j] = k.split(',').map(Number);
+      if (!R.has(key(j, i))) bad.push([i, j]);
+    }
+    return { ok: bad.length === 0, bad };
+  }
+  function checkTransitive(R, n) {
+    const bad = [];
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (!has(R, i, j)) continue;
+        for (let k2 = 0; k2 < n; k2++) {
+          if (has(R, j, k2) && !has(R, i, k2)) bad.push([i, j, k2]);
+        }
+      }
+    }
+    return { ok: bad.length === 0, bad };
+  }
+  function equivalenceClasses(R, n) {
+    const visited = new Array(n).fill(false);
+    const classes = [];
+    for (let i = 0; i < n; i++) {
+      if (visited[i]) continue;
+      const cls = [];
+      for (let j = 0; j < n; j++) if (has(R, i, j)) { cls.push(j); visited[j] = true; }
+      if (cls.length === 0) { cls.push(i); visited[i] = true; }
+      classes.push(cls);
+    }
+    return classes;
+  }
+  function reflexiveClosure(R, n) {
+    const out = clone(R);
+    for (let i = 0; i < n; i++) out.add(key(i, i));
+    return out;
+  }
+  function symmetricClosure(R, n) {
+    const out = clone(R);
+    for (const k of R) { const [i, j] = k.split(',').map(Number); out.add(key(j, i)); }
+    return out;
+  }
+  function transitiveClosure(R, n) {
+    let out = clone(R), changed = true;
+    while (changed) {
+      changed = false;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        if (!has(out, i, j)) continue;
+        for (let k2 = 0; k2 < n; k2++) {
+          if (has(out, j, k2) && !has(out, i, k2)) { out.add(key(i, k2)); changed = true; }
+        }
+      }
+    }
+    return out;
+  }
+  function countFunctions(nA, nB) { return Math.pow(nB, nA); }
+  function countRelations(nA, nB) { return Math.pow(2, nA * nB); }
+
+  return {
+    key, has, toggle, pairs, clone,
+    checkFunction, functionArray, checkInjective, checkSurjective, checkBijective,
+    imageOf, composeFn, converseRel, functionToRelation,
+    checkReflexive, checkSymmetric, checkTransitive, equivalenceClasses,
+    reflexiveClosure, symmetricClosure, transitiveClosure,
+    countFunctions, countRelations,
+  };
+})();
+
+/* =====================================================================
+   makeArrowDiagram: two columns of dots (A on the left, B on the right).
+   Click a left dot to "arm" it, then click a right dot to toggle that
+   pair. The component only reports intent via onToggle(i,j); the CALLER
+   decides what toggling means (plain relation vs. "replace" for a
+   function), so the same component serves every two-set tab.
+   ===================================================================== */
+function makeArrowDiagram(opts) {
+  const nA = opts.labelsLeft.length, nB = opts.labelsRight.length;
+  const rowH = 46, topPad = 60, botPad = 24;
+  const rows = Math.max(nA, nB, 1);
+  const H = rows * rowH + topPad + botPad;
+  const W = 340;
+  const leftX = 90, rightX = W - 90;
+  const svg = svgEl('svg', { class: 'reldiagram', viewBox: `0 0 ${W} ${H}`, 'aria-label': 'relation diagram' });
+
+  const boxPad = 22, boxW = 60;
+  const leftSpan = (nA - 1) * rowH;
+  const rightSpan = (nB - 1) * rowH;
+  svgEl('rect', { x: leftX - boxW / 2, y: topPad - boxPad, width: boxW, height: leftSpan + boxPad * 2, rx: 18, class: 'col-box' }, svg);
+  svgEl('rect', { x: rightX - boxW / 2, y: topPad - boxPad, width: boxW, height: rightSpan + boxPad * 2, rx: 18, class: 'col-box' }, svg);
+  const lLabel = svgEl('text', { x: leftX, y: topPad - boxPad - 10, class: 'col-label' }, svg);
+  lLabel.textContent = opts.leftName || 'A';
+  const rLabel = svgEl('text', { x: rightX, y: topPad - boxPad - 10, class: 'col-label' }, svg);
+  rLabel.textContent = opts.rightName || 'B';
+
+  const edgesLayer = svgEl('g', {}, svg);
+  const dotsLayer = svgEl('g', {}, svg);
+
+  const leftPos = [], rightPos = [];
+  for (let i = 0; i < nA; i++) leftPos.push({ x: leftX, y: topPad + i * rowH });
+  for (let j = 0; j < nB; j++) rightPos.push({ x: rightX, y: topPad + j * rowH });
+
+  const leftDots = [], rightDots = [];
+  const readonly = !!opts.readonly;
+  for (let i = 0; i < nA; i++) {
+    const d = svgEl('circle', { cx: leftPos[i].x, cy: leftPos[i].y, r: 11, class: 'node-dot' + (readonly ? ' readonly' : '') }, dotsLayer);
+    const t = svgEl('text', { x: leftPos[i].x - 22, y: leftPos[i].y + 5, class: 'node-label', 'text-anchor': 'end' }, dotsLayer);
+    t.textContent = opts.labelsLeft[i];
+    leftDots.push(d);
+  }
+  for (let j = 0; j < nB; j++) {
+    const d = svgEl('circle', { cx: rightPos[j].x, cy: rightPos[j].y, r: 11, class: 'node-dot' + (readonly ? ' readonly' : '') }, dotsLayer);
+    const t = svgEl('text', { x: rightPos[j].x + 22, y: rightPos[j].y + 5, class: 'node-label', 'text-anchor': 'start' }, dotsLayer);
+    t.textContent = opts.labelsRight[j];
+    rightDots.push(d);
+  }
+
+  let armed = null;
+  function updateArmed() {
+    leftDots.forEach((d, i) => d.classList.toggle('armed', armed === i));
+  }
+  if (!readonly) {
+    leftDots.forEach((d, i) => d.addEventListener('click', () => {
+      armed = (armed === i) ? null : i;
+      updateArmed();
+    }));
+    rightDots.forEach((d, j) => d.addEventListener('click', () => {
+      if (armed === null) return;
+      opts.onToggle(armed, j);
+    }));
+  }
+
+  function edgePath(i, j) {
+    const midX = (leftX + rightX) / 2;
+    return `M ${leftX + 11},${leftPos[i].y} C ${midX},${leftPos[i].y} ${midX},${rightPos[j].y} ${rightX - 11},${rightPos[j].y}`;
+  }
+
+  function render(R, hl) {
+    hl = hl || {};
+    edgesLayer.innerHTML = '';
+    for (const k of R) {
+      const [i, j] = k.split(',').map(Number);
+      if (i < 0 || i >= nA || j < 0 || j >= nB) continue;
+      const p = svgEl('path', { d: edgePath(i, j), class: 'edge-path' }, edgesLayer);
+      if (hl.witnessEdges && hl.witnessEdges.has(k)) p.classList.add('witness');
+    }
+    leftDots.forEach((d, i) => {
+      d.classList.toggle('armed', armed === i);
+      d.classList.toggle('witness', !!(hl.witnessLeft && hl.witnessLeft.has(i)));
+      d.classList.toggle('witness-dashed', !!(hl.witnessLeftDashed && hl.witnessLeftDashed.has(i)));
+    });
+    rightDots.forEach((d, j) => {
+      d.classList.toggle('witness', !!(hl.witnessRight && hl.witnessRight.has(j)));
+      d.classList.toggle('witness-dashed', !!(hl.witnessRightDashed && hl.witnessRightDashed.has(j)));
+    });
+  }
+
+  return { svg, render, leftDots, rightDots, disarm() { armed = null; updateArmed(); } };
+}
+
+/* =====================================================================
+   makeGraphDiagram: dots arranged in a circle for a relation on ONE set
+   (used by the Equivalence Relations tab). Click a node to arm it, click
+   it again to toggle its self-loop, click a different node to toggle a
+   directed edge to it.
+   ===================================================================== */
+function makeGraphDiagram(opts) {
+  const n = opts.labels.length;
+  const W = 340, H = 340, cx = 170, cy = 170, R = 118;
+  const svg = svgEl('svg', { class: 'reldiagram', viewBox: `0 0 ${W} ${H}`, 'aria-label': 'relation graph' });
+  svgEl('marker', {
+    id: opts.idPrefix + '-arrow', viewBox: '0 0 10 10', refX: 9, refY: 5,
+    markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse',
+  }, svgEl('defs', {}, svg)).appendChild(svgEl('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: 'var(--dim-stroke)' }));
+
+  const pos = [];
+  for (let i = 0; i < n; i++) {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    pos.push({ x: cx + R * Math.cos(angle), y: cy + R * Math.sin(angle), angle });
+  }
+  const edgesLayer = svgEl('g', {}, svg);
+  const dotsLayer = svgEl('g', {}, svg);
+
+  const readonly = !!opts.readonly;
+  const dots = [];
+  for (let i = 0; i < n; i++) {
+    const d = svgEl('circle', { cx: pos[i].x, cy: pos[i].y, r: 15, class: 'node-dot' + (readonly ? ' readonly' : '') }, dotsLayer);
+    const t = svgEl('text', { x: pos[i].x, y: pos[i].y + 5, class: 'node-label', 'text-anchor': 'middle' }, dotsLayer);
+    t.textContent = opts.labels[i];
+    dots.push(d);
+  }
+
+  let armed = null;
+  function updateArmed() { dots.forEach((d, i) => d.classList.toggle('armed', armed === i)); }
+  if (!readonly) {
+    dots.forEach((d, i) => d.addEventListener('click', () => {
+      if (armed === null) { armed = i; updateArmed(); return; }
+      if (armed === i) { opts.onToggle(i, i); return; }
+      opts.onToggle(armed, i);
+    }));
+  }
+
+  function selfLoopPath(i) {
+    const ang = pos[i].angle;
+    const lx = cx + (R + 34) * Math.cos(ang), ly = cy + (R + 34) * Math.sin(ang);
+    const bx = pos[i].x, by = pos[i].y;
+    const perp = ang + Math.PI / 2;
+    const c1x = bx + 20 * Math.cos(ang - 0.6), c1y = by + 20 * Math.sin(ang - 0.6);
+    const c2x = bx + 20 * Math.cos(ang + 0.6), c2y = by + 20 * Math.sin(ang + 0.6);
+    return `M ${bx + 11 * Math.cos(ang - 0.5)},${by + 11 * Math.sin(ang - 0.5)} ` +
+      `C ${lx},${ly - 14} ${lx},${ly + 14} ${bx + 11 * Math.cos(ang + 0.5)},${by + 11 * Math.sin(ang + 0.5)}`;
+  }
+  function edgePath(i, j) {
+    const dx = pos[j].x - pos[i].x, dy = pos[j].y - pos[i].y;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    const ux = dx / dist, uy = dy / dist;
+    const px = -uy, py = ux;
+    const curve = 14;
+    const sx = pos[i].x + ux * 15, sy = pos[i].y + uy * 15;
+    const ex = pos[j].x - ux * 16, ey = pos[j].y - uy * 16;
+    const mx = (sx + ex) / 2 + px * curve, my = (sy + ey) / 2 + py * curve;
+    return `M ${sx},${sy} Q ${mx},${my} ${ex},${ey}`;
+  }
+
+  function render(R, hl) {
+    hl = hl || {};
+    edgesLayer.innerHTML = '';
+    for (const k of R) {
+      const [i, j] = k.split(',').map(Number);
+      if (i < 0 || i >= n || j < 0 || j >= n) continue;
+      const d = (i === j) ? selfLoopPath(i) : edgePath(i, j);
+      const p = svgEl('path', {
+        d, class: 'edge-path' + (i === j ? ' loop' : ''),
+        'marker-end': `url(#${opts.idPrefix}-arrow)`,
+      }, edgesLayer);
+      if (hl.witnessEdges && hl.witnessEdges.has(k)) p.classList.add('witness');
+    }
+    dots.forEach((d, i) => {
+      d.classList.toggle('armed', armed === i);
+      d.classList.toggle('witness', !!(hl.witnessNodes && hl.witnessNodes.has(i)));
+      for (let c = 0; c < 6; c++) d.classList.remove('inclass' + c);
+      if (hl.classOf && hl.classOf.has(i)) d.classList.add('inclass' + (hl.classOf.get(i) % 6));
+    });
+  }
+
+  return { svg, render, disarm() { armed = null; updateArmed(); } };
+}
+
+/* =====================================================================
+   makeGrid: an |rows| x |cols| clickable table (the A x B grid view).
+   ===================================================================== */
+function makeGrid(opts) {
+  const nR = opts.labelsRow.length, nC = opts.labelsCol.length;
+  const table = el('table', { class: 'grid-table' });
+  const headRow = el('tr', {}, [el('td', { class: 'corner' })]);
+  opts.labelsCol.forEach((lab) => headRow.appendChild(el('th', { text: lab })));
+  if (opts.rowBadge) headRow.appendChild(el('td', { class: 'corner' }));
+  table.appendChild(headRow);
+
+  const cellEls = [], badgeEls = [];
+  for (let i = 0; i < nR; i++) {
+    const tr = el('tr', {}, [el('th', { text: opts.labelsRow[i] })]);
+    cellEls[i] = [];
+    for (let j = 0; j < nC; j++) {
+      const td = el('td', { class: 'cell' });
+      if (!opts.readonly) td.addEventListener('click', () => opts.onToggle(i, j));
+      tr.appendChild(td);
+      cellEls[i][j] = td;
+    }
+    if (opts.rowBadge) {
+      const badge = el('td', { class: 'rowbadge' });
+      tr.appendChild(badge);
+      badgeEls[i] = badge;
+    }
+    table.appendChild(tr);
+  }
+
+  function render(R, meta) {
+    for (let i = 0; i < nR; i++) for (let j = 0; j < nC; j++) {
+      cellEls[i][j].classList.toggle('lit', R.has(i + ',' + j));
+    }
+    if (opts.rowBadge && meta && meta.perA) {
+      for (let i = 0; i < nR; i++) {
+        const c = meta.perA[i];
+        badgeEls[i].textContent = c === 1 ? '\u2713' : String(c);
+        badgeEls[i].classList.toggle('ok', c === 1);
+        badgeEls[i].classList.toggle('bad', c !== 1);
+      }
+    }
+  }
+  return { table, render };
+}
+
+function makeSizePicker(labelText, min, max, value, onChange) {
+  const sel = el('select', {});
+  for (let v = min; v <= max; v++) sel.appendChild(el('option', { value: String(v), text: String(v) }));
+  sel.value = String(value);
+  sel.addEventListener('change', () => onChange(parseInt(sel.value, 10)));
+  return el('span', {}, [el('label', { text: labelText + ': ' }), sel]);
+}
+function refreshSizePicker(containerId, labelText, min, max, value, onChange) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  c.appendChild(makeSizePicker(labelText, min, max, value, onChange));
+}
+function labelsXYZ(n) { return ['x', 'y', 'z', 'w', 'v'].slice(0, n); }
+
+/* Generic lamp builder reused by several tabs. state: 'yes' | 'no' | 'incomplete' */
+function makeLamp(name, state, why) {
+  const lit = state === 'yes';
+  return el('div', { class: 'lamp' + (lit ? ' lit' : '') }, [
+    el('div', { class: 'bulb', text: state === 'incomplete' ? '?' : (lit ? 'YES' : 'NO') }),
+    el('div', { class: 'label', text: name }),
+    el('div', { class: 'state', text: state === 'incomplete' ? 'Incomplete' : (lit ? 'True' : 'False') }),
+    el('div', { class: 'why', text: why || '' }),
+  ]);
+}
+function toggleAsFunction(R, nX, i, j) {
+  const f = RelEngine.functionArray(R, nX);
+  if (f[i] === j) { R.delete(RelEngine.key(i, j)); }
+  else { if (f[i] !== -1) R.delete(RelEngine.key(i, f[i])); R.add(RelEngine.key(i, j)); }
+}
+
+/* =====================================================================
+   TAB 1: Cartesian Product
+   ===================================================================== */
+const CartesianTab = (() => {
+  let nA = 2, nB = 3;
+  let R = new Set();
+  let diagram, grid;
+
+  function labelsA() { return labelsXYZ(nA); }
+  function labelsB() { return labelsFor(nB, 'num'); }
+
+  function rebuild() {
+    const dc = document.getElementById('cart-diagram'); dc.innerHTML = '';
+    diagram = makeArrowDiagram({
+      labelsLeft: labelsA(), labelsRight: labelsB(), leftName: 'A', rightName: 'B',
+      onToggle: (i, j) => { RelEngine.toggle(R, i, j); renderAll(); },
+    });
+    dc.appendChild(diagram.svg);
+
+    const gc = document.getElementById('cart-grid'); gc.innerHTML = '';
+    grid = makeGrid({
+      labelsRow: labelsA(), labelsCol: labelsB(),
+      onToggle: (i, j) => { RelEngine.toggle(R, i, j); renderAll(); },
+    });
+    gc.appendChild(grid.table);
+  }
+
+  function renderAll() {
+    diagram.render(R);
+    grid.render(R);
+    const labA = labelsA(), labB = labelsB();
+    const pairsStr = RelEngine.pairs(R).map(([i, j]) => `(${labA[i]},${labB[j]})`).join(', ');
+    document.getElementById('cart-readout').innerHTML =
+      `<b>R</b> = {${pairsStr || '\u2014'}} &nbsp; |R| = ${R.size} of |A&times;B| = ${nA * nB}`;
+  }
+
+  function refreshPickers() {
+    refreshSizePicker('cart-size-a', '|A|', 1, 5, nA, (v) => {
+      nA = v; R = new Set([...R].filter((k) => Number(k.split(',')[0]) < nA));
+      rebuild(); renderAll();
+    });
+    refreshSizePicker('cart-size-b', '|B|', 1, 5, nB, (v) => {
+      nB = v; R = new Set([...R].filter((k) => Number(k.split(',')[1]) < nB));
+      rebuild(); renderAll();
+    });
+  }
+
+  function applyPreset(name) {
+    if (name === 'example125') { nA = 2; nB = 3; R = new Set(); for (let i = 0; i < nA; i++) for (let j = 0; j < nB; j++) R.add(i + ',' + j); }
+    else if (name === 'empty') { R = new Set(); }
+    else if (name === 'full') { R = new Set(); for (let i = 0; i < nA; i++) for (let j = 0; j < nB; j++) R.add(i + ',' + j); }
+    else if (name === 'random') { R = new Set(); for (let i = 0; i < nA; i++) for (let j = 0; j < nB; j++) if (Math.random() < 0.4) R.add(i + ',' + j); }
+    refreshPickers(); rebuild(); renderAll();
+  }
+
+  function wire() {
+    refreshPickers();
+    document.getElementById('cart-preset').addEventListener('change', (ev) => {
+      if (ev.target.value) applyPreset(ev.target.value);
+      ev.target.value = '';
+    });
+    document.getElementById('cart-clear').addEventListener('click', () => { R = new Set(); renderAll(); });
+  }
+
+  return { init() { wire(); rebuild(); renderAll(); } };
+})();
+
+/* =====================================================================
+   TAB 2: Relations vs Functions
+   ===================================================================== */
+const FunctionsTab = (() => {
+  let nA = 3, nB = 3;
+  let R = new Set();
+  let diagram, grid;
+
+  function labelsA() { return labelsFor(nA, 'num'); }
+  function labelsB() { return labelsFor(nB, 'alpha'); }
+
+  function rebuild() {
+    const dc = document.getElementById('func-diagram'); dc.innerHTML = '';
+    diagram = makeArrowDiagram({
+      labelsLeft: labelsA(), labelsRight: labelsB(), leftName: 'A', rightName: 'B',
+      onToggle: (i, j) => { RelEngine.toggle(R, i, j); renderAll(); },
+    });
+    dc.appendChild(diagram.svg);
+
+    const gc = document.getElementById('func-grid'); gc.innerHTML = '';
+    grid = makeGrid({
+      labelsRow: labelsA(), labelsCol: labelsB(), rowBadge: true,
+      onToggle: (i, j) => { RelEngine.toggle(R, i, j); renderAll(); },
+    });
+    gc.appendChild(grid.table);
+  }
+
+  function renderAll() {
+    const chk = RelEngine.checkFunction(R, nA, nB);
+    const witnessLeft = new Set(chk.multiAt);
+    const witnessLeftDashed = new Set(chk.undefinedAt);
+    const witnessEdges = new Set();
+    for (const k of R) { const i = Number(k.split(',')[0]); if (chk.multiAt.includes(i)) witnessEdges.add(k); }
+    diagram.render(R, { witnessLeft, witnessLeftDashed, witnessEdges });
+    grid.render(R, { perA: chk.perA });
+
+    const verdict = document.getElementById('func-verdict');
+    verdict.innerHTML = '';
+    verdict.appendChild(el('span', { class: 'pill ' + (chk.ok ? 'good' : 'bad'), text: chk.ok ? 'This is a function' : 'Not a function' }));
+    const labA = labelsA();
+    if (chk.undefinedAt.length) {
+      verdict.appendChild(el('p', { style: 'margin:0.5rem 0 0;', html: 'No arrow out of <b>' + chk.undefinedAt.map((i) => labA[i]).join(', ') + '</b> &mdash; undefined there.' }));
+    }
+    if (chk.multiAt.length) {
+      verdict.appendChild(el('p', { style: 'margin:0.5rem 0 0;', html: '<b>' + chk.multiAt.map((i) => labA[i]).join(', ') + '</b> has more than one arrow out &mdash; not single-valued.' }));
+    }
+    if (chk.ok) {
+      verdict.appendChild(el('p', { style: 'margin:0.5rem 0 0;', text: 'Every element of A has exactly one arrow out.' }));
+    }
+    document.getElementById('func-count-rel').textContent = RelEngine.countRelations(nA, nB).toLocaleString();
+    document.getElementById('func-count-fn').textContent = RelEngine.countFunctions(nA, nB).toLocaleString();
+  }
+
+  function refreshPickers() {
+    refreshSizePicker('func-size-a', '|A|', 1, 5, nA, (v) => { nA = v; R = new Set(); rebuild(); renderAll(); });
+    refreshSizePicker('func-size-b', '|B|', 1, 5, nB, (v) => { nB = v; R = new Set(); rebuild(); renderAll(); });
+  }
+
+  function applyPreset(name) {
+    R = new Set();
+    if (name === 'validfn') { for (let i = 0; i < nA; i++) R.add(i + ',' + (i % nB)); }
+    else if (name === 'undefined') { for (let i = 1; i < nA; i++) R.add(i + ',' + (i % nB)); }
+    else if (name === 'multivalued') { for (let i = 0; i < nA; i++) R.add(i + ',' + (i % nB)); if (nB >= 2) R.add('0,' + (1 % nB)); }
+    else if (name === 'constant') { for (let i = 0; i < nA; i++) R.add(i + ',0'); }
+    else if (name === 'random') { for (let i = 0; i < nA; i++) for (let j = 0; j < nB; j++) if (Math.random() < 0.35) R.add(i + ',' + j); }
+    renderAll();
+  }
+
+  function wire() {
+    refreshPickers();
+    document.getElementById('func-preset').addEventListener('change', (ev) => {
+      if (ev.target.value) applyPreset(ev.target.value);
+      ev.target.value = '';
+    });
+    document.getElementById('func-clear').addEventListener('click', () => { R = new Set(); renderAll(); });
+  }
+
+  return { init() { wire(); rebuild(); renderAll(); } };
+})();
+
+/* =====================================================================
+   TAB 3: Injective / Surjective / Bijective
+   ===================================================================== */
+const InjSurjBijTab = (() => {
+  let nA = 4, nB = 4;
+  let R = new Set();
+  let diagram;
+
+  function labelsA() { return labelsFor(nA, 'num'); }
+  function labelsB() { return labelsFor(nB, 'alpha'); }
+
+  function rebuild() {
+    const dc = document.getElementById('isb-diagram'); dc.innerHTML = '';
+    diagram = makeArrowDiagram({
+      labelsLeft: labelsA(), labelsRight: labelsB(), leftName: 'A', rightName: 'B',
+      onToggle: (i, j) => { toggleAsFunction(R, nA, i, j); renderAll(); },
+    });
+    dc.appendChild(diagram.svg);
+  }
+
+  function renderAll() {
+    const f = RelEngine.functionArray(R, nA);
+    const chkFn = RelEngine.checkFunction(R, nA, nB);
+    const complete = chkFn.undefinedAt.length === 0;
+    const inj = RelEngine.checkInjective(f, nA);
+    const surj = RelEngine.checkSurjective(f, nA, nB);
+
+    const witnessLeft = new Set(), witnessRight = new Set(), witnessEdges = new Set(), witnessLeftDashed = new Set(chkFn.undefinedAt);
+    if (complete) {
+      inj.collisions.forEach((c) => {
+        witnessRight.add(c.j);
+        c.is.forEach((i) => { witnessLeft.add(i); witnessEdges.add(RelEngine.key(i, c.j)); });
+      });
+      surj.missing.forEach((j) => witnessRight.add(j));
+    }
+    diagram.render(R, { witnessLeft, witnessRight, witnessEdges, witnessLeftDashed });
+
+    const labA = labelsA(), labB = labelsB();
+    const lamps = document.getElementById('isb-lamps');
+    lamps.innerHTML = '';
+    const injState = !complete ? 'incomplete' : (inj.ok ? 'yes' : 'no');
+    const surjState = !complete ? 'incomplete' : (surj.ok ? 'yes' : 'no');
+    const bijState = !complete ? 'incomplete' : ((inj.ok && surj.ok) ? 'yes' : 'no');
+    const injWhy = !complete ? 'Finish defining f first.' : (inj.ok ? 'No two elements share a target.' : inj.collisions.map((c) => labB[c.j] + ' \u2190 ' + c.is.map((i) => labA[i]).join(',')).join('; '));
+    const surjWhy = !complete ? 'Finish defining f first.' : (surj.ok ? 'Every element of B is hit.' : 'Never hit: ' + surj.missing.map((j) => labB[j]).join(', '));
+    const bijWhy = !complete ? 'Finish defining f first.' : ((inj.ok && surj.ok) ? 'Both hold \u2014 a perfect pairing.' : 'Needs both injective and surjective.');
+    lamps.appendChild(makeLamp('Injective (one-to-one)', injState, injWhy));
+    lamps.appendChild(makeLamp('Surjective (onto)', surjState, surjWhy));
+    lamps.appendChild(makeLamp('Bijective', bijState, bijWhy));
+
+    const ph = document.getElementById('isb-pigeonhole');
+    if (nA > nB) ph.textContent = `|A| = ${nA} > |B| = ${nB}: by the pigeonhole principle, no function here can be injective.`;
+    else if (nA < nB) ph.textContent = `|A| = ${nA} < |B| = ${nB}: no function here can be surjective.`;
+    else ph.textContent = `|A| = |B| = ${nA}: a function here CAN be bijective.`;
+  }
+
+  function refreshPickers() {
+    refreshSizePicker('isb-size-a', '|A|', 1, 6, nA, (v) => { nA = v; R = new Set(); rebuild(); renderAll(); });
+    refreshSizePicker('isb-size-b', '|B|', 1, 6, nB, (v) => { nB = v; R = new Set(); rebuild(); renderAll(); });
+  }
+
+  function applyPreset(name) {
+    R = new Set();
+    if (name === 'bij') { nA = 4; nB = 4; for (let i = 0; i < nA; i++) R.add(i + ',' + i); }
+    else if (name === 'inj') { nA = 3; nB = 4; for (let i = 0; i < nA; i++) R.add(i + ',' + i); }
+    else if (name === 'surj') { nA = 4; nB = 3; for (let i = 0; i < nA; i++) R.add(i + ',' + (i % nB)); }
+    else if (name === 'neither') { nA = 4; nB = 4; for (let i = 0; i < nA; i++) R.add(i + ',0'); }
+    else if (name === 'random') { for (let i = 0; i < nA; i++) R.add(i + ',' + Math.floor(Math.random() * nB)); }
+    refreshPickers(); rebuild(); renderAll();
+  }
+
+  function wire() {
+    refreshPickers();
+    document.getElementById('isb-preset').addEventListener('change', (ev) => {
+      if (ev.target.value) applyPreset(ev.target.value);
+      ev.target.value = '';
+    });
+    document.getElementById('isb-clear').addEventListener('click', () => { R = new Set(); renderAll(); });
+  }
+
+  return { init() { wire(); rebuild(); renderAll(); } };
+})();
+
+/* =====================================================================
+   TAB 4: Composition
+   ===================================================================== */
+const CompositionTab = (() => {
+  let nA = 3, nB = 3, nC = 3;
+  let Rf = new Set(), Rg = new Set();
+  let fDiagram, gDiagram, resultDiagram;
+
+  function labelsA() { return labelsFor(nA, 'num'); }
+  function labelsB() { return labelsFor(nB, 'alpha'); }
+  function labelsC() { return ['\u03b1', '\u03b2', '\u03b3', '\u03b4', '\u03b5', '\u03b6'].slice(0, nC); }
+
+  function rebuild() {
+    const fc = document.getElementById('comp-diagram'); fc.innerHTML = '';
+    const row = el('div', { class: 'row' });
+    const colF = el('div', { class: 'col diagram-wrap' }, [el('h3', { text: 'f : A \u2192 B', style: 'margin:0 0 0.3rem;font-size:0.95rem;' })]);
+    const colG = el('div', { class: 'col diagram-wrap' }, [el('h3', { text: 'g : B \u2192 C', style: 'margin:0 0 0.3rem;font-size:0.95rem;' })]);
+    fDiagram = makeArrowDiagram({
+      labelsLeft: labelsA(), labelsRight: labelsB(), leftName: 'A', rightName: 'B',
+      onToggle: (i, j) => { toggleAsFunction(Rf, nA, i, j); renderAll(); },
+    });
+    gDiagram = makeArrowDiagram({
+      labelsLeft: labelsB(), labelsRight: labelsC(), leftName: 'B', rightName: 'C',
+      onToggle: (i, j) => { toggleAsFunction(Rg, nB, i, j); renderAll(); },
+    });
+    colF.appendChild(fDiagram.svg); colG.appendChild(gDiagram.svg);
+    row.appendChild(colF); row.appendChild(colG);
+    fc.appendChild(row);
+
+    const rc = document.getElementById('comp-result'); rc.innerHTML = '';
+    resultDiagram = makeArrowDiagram({ labelsLeft: labelsA(), labelsRight: labelsC(), leftName: 'A', rightName: 'C', readonly: true });
+    rc.appendChild(resultDiagram.svg);
+  }
+
+  function renderAll() {
+    fDiagram.render(Rf);
+    gDiagram.render(Rg);
+    const f = RelEngine.functionArray(Rf, nA);
+    const g = RelEngine.functionArray(Rg, nB);
+    const complete = f.every((x) => x !== -1) && g.every((x) => x !== -1);
+    const gf = complete ? RelEngine.composeFn(f, g) : f.map(() => -1);
+    resultDiagram.render(RelEngine.functionToRelation(gf));
+
+    const lamps = document.getElementById('comp-lamps');
+    lamps.innerHTML = '';
+    if (!complete) {
+      lamps.appendChild(makeLamp('f, g both injective \u21d2 g\u2218f injective', 'incomplete', 'Finish defining f and g.'));
+      lamps.appendChild(makeLamp('f, g both surjective \u21d2 g\u2218f surjective', 'incomplete', 'Finish defining f and g.'));
+      return;
+    }
+    const fInj = RelEngine.checkInjective(f, nA).ok, gInj = RelEngine.checkInjective(g, nB).ok;
+    const fSurj = RelEngine.checkSurjective(f, nA, nB).ok, gSurj = RelEngine.checkSurjective(g, nB, nC).ok;
+    const gfInj = RelEngine.checkInjective(gf, nA).ok, gfSurj = RelEngine.checkSurjective(gf, nA, nC).ok;
+
+    lamps.appendChild(makeLamp('f, g both injective', (fInj && gInj) ? 'yes' : 'no'));
+    lamps.appendChild(makeLamp('\u21d2 g\u2218f injective', gfInj ? 'yes' : 'no',
+      (fInj && gInj) ? 'Confirmed, as the theorem guarantees.' : 'Hypothesis not met here \u2014 try making both f and g injective.'));
+    lamps.appendChild(makeLamp('f, g both surjective', (fSurj && gSurj) ? 'yes' : 'no'));
+    lamps.appendChild(makeLamp('\u21d2 g\u2218f surjective', gfSurj ? 'yes' : 'no',
+      (fSurj && gSurj) ? 'Confirmed, as the theorem guarantees.' : 'Hypothesis not met here \u2014 try making both f and g surjective.'));
+  }
+
+  function refreshPickers() {
+    refreshSizePicker('comp-size-a', '|A|', 1, 4, nA, (v) => { nA = v; Rf = new Set(); rebuild(); renderAll(); });
+    refreshSizePicker('comp-size-b', '|B|', 1, 4, nB, (v) => { nB = v; Rf = new Set(); Rg = new Set(); rebuild(); renderAll(); });
+    refreshSizePicker('comp-size-c', '|C|', 1, 4, nC, (v) => { nC = v; Rg = new Set(); rebuild(); renderAll(); });
+  }
+
+  function wire() {
+    refreshPickers();
+    document.getElementById('comp-random').addEventListener('click', () => {
+      Rf = new Set(); for (let i = 0; i < nA; i++) Rf.add(i + ',' + Math.floor(Math.random() * nB));
+      Rg = new Set(); for (let j = 0; j < nB; j++) Rg.add(j + ',' + Math.floor(Math.random() * nC));
+      rebuild(); renderAll();
+    });
+    document.getElementById('comp-clear').addEventListener('click', () => { Rf = new Set(); Rg = new Set(); renderAll(); });
+  }
+
+  return { init() { wire(); rebuild(); renderAll(); } };
+})();
+
+/* =====================================================================
+   TAB 5: Inverses
+   ===================================================================== */
+const InversesTab = (() => {
+  let nA = 4, nB = 4;
+  let R = new Set();
+  let fDiagram, invDiagram;
+
+  function labelsA() { return labelsFor(nA, 'num'); }
+  function labelsB() { return labelsFor(nB, 'alpha'); }
+
+  function rebuild() {
+    const c1 = document.getElementById('inv-diagram'); c1.innerHTML = '';
+    fDiagram = makeArrowDiagram({
+      labelsLeft: labelsA(), labelsRight: labelsB(), leftName: 'A', rightName: 'B',
+      onToggle: (i, j) => { toggleAsFunction(R, nA, i, j); renderAll(); },
+    });
+    c1.appendChild(fDiagram.svg);
+    const c2 = document.getElementById('inv-result'); c2.innerHTML = '';
+    invDiagram = makeArrowDiagram({ labelsLeft: labelsB(), labelsRight: labelsA(), leftName: 'B', rightName: 'A', readonly: true });
+    c2.appendChild(invDiagram.svg);
+  }
+
+  function renderAll() {
+    const f = RelEngine.functionArray(R, nA);
+    const chkFn = RelEngine.checkFunction(R, nA, nB);
+    const complete = chkFn.undefinedAt.length === 0;
+    const inj = RelEngine.checkInjective(f, nA);
+    const surj = RelEngine.checkSurjective(f, nA, nB);
+
+    const witnessLeft = new Set(), witnessRight = new Set(), witnessEdges = new Set(), witnessLeftDashed = new Set(chkFn.undefinedAt);
+    if (complete) {
+      inj.collisions.forEach((c) => {
+        witnessRight.add(c.j);
+        c.is.forEach((i) => { witnessLeft.add(i); witnessEdges.add(RelEngine.key(i, c.j)); });
+      });
+      surj.missing.forEach((j) => witnessRight.add(j));
+    }
+    fDiagram.render(R, { witnessLeft, witnessRight, witnessEdges, witnessLeftDashed });
+
+    const Rinv = RelEngine.converseRel(R);
+    const invChk = RelEngine.checkFunction(Rinv, nB, nA);
+    invDiagram.render(Rinv, { witnessLeft: new Set(invChk.multiAt), witnessLeftDashed: new Set(invChk.undefinedAt) });
+
+    const verdict = document.getElementById('inv-verdict');
+    verdict.innerHTML = '';
+    const labA = labelsA(), labB = labelsB();
+    if (!complete) {
+      verdict.appendChild(el('span', { class: 'pill neutral', text: 'Finish defining f first' }));
+    } else if (inj.ok && surj.ok) {
+      verdict.appendChild(el('span', { class: 'pill good', text: 'f is bijective \u2014 f\u207b\u00b9 is a genuine function' }));
+      verdict.appendChild(el('p', { style: 'margin:0.5rem 0 0;', text: 'Flipping every arrow gives a function B \u2192 A, and f\u207b\u00b9\u2218f = id_A, f\u2218f\u207b\u00b9 = id_B.' }));
+    } else {
+      verdict.appendChild(el('span', { class: 'pill bad', text: 'f\u207b\u00b9 is NOT a function' }));
+      if (!inj.ok) {
+        const c0 = inj.collisions[0];
+        verdict.appendChild(el('p', { style: 'margin:0.5rem 0 0;', html: 'f is not injective, so flipping the arrows gives ' + labB[c0.j] + ' <b>two</b> arrows out (\u2192 ' + c0.is.map((i) => labA[i]).join(', ') + ').' }));
+      }
+      if (!surj.ok) {
+        verdict.appendChild(el('p', { style: 'margin:0.5rem 0 0;', html: 'f is not surjective, so <b>' + surj.missing.map((j) => labB[j]).join(', ') + '</b> would have no arrow out in the flipped relation.' }));
+      }
+    }
+  }
+
+  function refreshPickers() {
+    refreshSizePicker('inv-size-a', '|A|', 1, 6, nA, (v) => { nA = v; R = new Set(); rebuild(); renderAll(); });
+    refreshSizePicker('inv-size-b', '|B|', 1, 6, nB, (v) => { nB = v; R = new Set(); rebuild(); renderAll(); });
+  }
+
+  function applyPreset(name) {
+    R = new Set();
+    if (name === 'bij') { nA = 4; nB = 4; for (let i = 0; i < nA; i++) R.add(i + ',' + i); }
+    else if (name === 'notinj') { nA = 4; nB = 4; for (let i = 0; i < nA; i++) R.add(i + ',' + (i === 3 ? 0 : i)); }
+    else if (name === 'notsurj') { nA = 4; nB = 4; for (let i = 0; i < nA; i++) R.add(i + ',' + Math.min(i, 2)); }
+    else if (name === 'random') { for (let i = 0; i < nA; i++) R.add(i + ',' + Math.floor(Math.random() * nB)); }
+    refreshPickers(); rebuild(); renderAll();
+  }
+
+  function wire() {
+    refreshPickers();
+    document.getElementById('inv-preset').addEventListener('change', (ev) => {
+      if (ev.target.value) applyPreset(ev.target.value);
+      ev.target.value = '';
+    });
+    document.getElementById('inv-flip').addEventListener('click', () => {
+      // purely visual nudge: re-render (the inverse diagram is always kept live already)
+      renderAll();
+    });
+    document.getElementById('inv-clear').addEventListener('click', () => { R = new Set(); renderAll(); });
+  }
+
+  return { init() { wire(); rebuild(); renderAll(); } };
+})();
+
+/* =====================================================================
+   TAB 6: Equivalence Relations
+   ===================================================================== */
+const EquivalenceTab = (() => {
+  let n = 5;
+  let R = new Set();
+  let diagram, grid;
+
+  function labelsX() { return labelsFor(n, 'num'); }
+
+  function rebuild() {
+    const dc = document.getElementById('equiv-diagram'); dc.innerHTML = '';
+    diagram = makeGraphDiagram({
+      labels: labelsX(), idPrefix: 'equivgraph',
+      onToggle: (i, j) => { RelEngine.toggle(R, i, j); renderAll(); },
+    });
+    dc.appendChild(diagram.svg);
+
+    const gc = document.getElementById('equiv-grid'); gc.innerHTML = '';
+    grid = makeGrid({
+      labelsRow: labelsX(), labelsCol: labelsX(),
+      onToggle: (i, j) => { RelEngine.toggle(R, i, j); renderAll(); },
+    });
+    gc.appendChild(grid.table);
+  }
+
+  function renderAll() {
+    const refl = RelEngine.checkReflexive(R, n);
+    const symm = RelEngine.checkSymmetric(R, n);
+    const trans = RelEngine.checkTransitive(R, n);
+    const isEquiv = refl.ok && symm.ok && trans.ok;
+
+    const witnessNodes = new Set(refl.missing);
+    const witnessEdges = new Set();
+    symm.bad.forEach(([i, j]) => witnessEdges.add(RelEngine.key(i, j)));
+    trans.bad.forEach(([i, j, k2]) => { witnessEdges.add(RelEngine.key(i, j)); witnessEdges.add(RelEngine.key(j, k2)); });
+
+    let classOf = null;
+    if (isEquiv) {
+      classOf = new Map();
+      RelEngine.equivalenceClasses(R, n).forEach((cls, idx) => cls.forEach((x) => classOf.set(x, idx)));
+    }
+    diagram.render(R, { witnessNodes, witnessEdges, classOf });
+    grid.render(R);
+
+    const labX = labelsX();
+    const lamps = document.getElementById('equiv-lamps');
+    lamps.innerHTML = '';
+    lamps.appendChild(makeLamp('Reflexive', refl.ok ? 'yes' : 'no', refl.ok ? 'Every element relates to itself.' : 'Missing loop at: ' + refl.missing.map((i) => labX[i]).join(', ')));
+    lamps.appendChild(makeLamp('Symmetric', symm.ok ? 'yes' : 'no', symm.ok ? 'Every arrow has a return arrow.' : 'One-way: ' + symm.bad.slice(0, 3).map(([i, j]) => labX[i] + '\u2192' + labX[j]).join(', ')));
+    lamps.appendChild(makeLamp('Transitive', trans.ok ? 'yes' : 'no', trans.ok ? 'Every shortcut exists.' : 'Missing shortcut: ' + labX[trans.bad[0][0]] + '\u2192' + labX[trans.bad[0][2]] + ' (via ' + labX[trans.bad[0][1]] + ')'));
+
+    const classesCard = document.getElementById('equiv-classes');
+    classesCard.innerHTML = '';
+    if (isEquiv) {
+      const partStr = RelEngine.equivalenceClasses(R, n).map((cls) => '{' + cls.map((i) => labX[i]).join(',') + '}').join(' ');
+      classesCard.appendChild(el('p', { style: 'margin:0;', html: '<span class="pill good">Equivalence relation</span> &mdash; partitions X into: <b>' + partStr + '</b>' }));
+    } else {
+      classesCard.appendChild(el('p', { style: 'margin:0;', text: 'Not yet an equivalence relation \u2014 fix the lamps above, or use a closure button, to see the partition.' }));
+    }
+  }
+
+  function applyPreset(name) {
+    R = new Set();
+    if (name === 'equality') { for (let i = 0; i < n; i++) R.add(i + ',' + i); }
+    else if (name === 'full') { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) R.add(i + ',' + j); }
+    else if (name === 'mod3') { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i % 3 === j % 3) R.add(i + ',' + j); }
+    else if (name === 'exercise28') { for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) R.add(i + ',' + j); }
+    else if (name === 'random') { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (Math.random() < 0.3) R.add(i + ',' + j); }
+    rebuild(); renderAll();
+  }
+
+  function wire() {
+    refreshSizePicker('equiv-size-x', '|X|', 2, 7, n, (v) => { n = v; R = new Set(); rebuild(); renderAll(); });
+    document.getElementById('equiv-preset').addEventListener('change', (ev) => {
+      if (ev.target.value) applyPreset(ev.target.value);
+      ev.target.value = '';
+    });
+    document.getElementById('equiv-refl').addEventListener('click', () => { R = RelEngine.reflexiveClosure(R, n); renderAll(); });
+    document.getElementById('equiv-symm').addEventListener('click', () => { R = RelEngine.symmetricClosure(R, n); renderAll(); });
+    document.getElementById('equiv-trans').addEventListener('click', () => { R = RelEngine.transitiveClosure(R, n); renderAll(); });
+    document.getElementById('equiv-clear').addEventListener('click', () => { R = new Set(); renderAll(); });
+  }
+
+  return { init() { wire(); rebuild(); renderAll(); } };
+})();
+
+/* =====================================================================
+   TAB 7: Quiz
+   ===================================================================== */
+const QuizTab = (() => {
+  let score = 0, streak = 0;
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function randFn(nA, nB) { const R = new Set(); for (let i = 0; i < nA; i++) R.add(i + ',' + Math.floor(Math.random() * nB)); return R; }
+  function randRelation(nA, nB, density) {
+    const R = new Set();
+    for (let i = 0; i < nA; i++) for (let j = 0; j < nB; j++) if (Math.random() < density) R.add(i + ',' + j);
+    return R;
+  }
+
+  function makePrompt() {
+    const kind = pick(['classify', 'build', 'equivSpot', 'compose', 'inverseReason']);
+    if (kind === 'classify') {
+      const nA = 3 + Math.floor(Math.random() * 2), nB = 3 + Math.floor(Math.random() * 2);
+      const R = Math.random() < 0.5 ? randFn(nA, nB) : randRelation(nA, nB, 0.35);
+      return { kind, nA, nB, R };
+    }
+    if (kind === 'build') {
+      const combos = [
+        { need: { inj: true, surj: false }, text: 'injective but not surjective', nA: 3, nB: 4 },
+        { need: { inj: false, surj: true }, text: 'surjective but not injective', nA: 4, nB: 3 },
+        { need: { inj: true, surj: true }, text: 'bijective', nA: 4, nB: 4 },
+        { need: { inj: false, surj: false }, text: 'neither injective nor surjective', nA: 4, nB: 4 },
+      ];
+      const combo = pick(combos);
+      return { kind, nA: combo.nA, nB: combo.nB, combo };
+    }
+    if (kind === 'equivSpot') { const n = 4; return { kind, n, R: randRelation(n, n, 0.35) }; }
+    if (kind === 'compose') {
+      const nA = 3, nB = 3, nC = 3;
+      const f = []; for (let i = 0; i < nA; i++) f.push(Math.floor(Math.random() * nB));
+      const g = []; for (let j = 0; j < nB; j++) g.push(Math.floor(Math.random() * nC));
+      return { kind, nA, nB, nC, f, g, askA: Math.floor(Math.random() * nA) };
+    }
+    // inverseReason
+    const nA = 3 + Math.floor(Math.random() * 2), nB = 3 + Math.floor(Math.random() * 2);
+    const f = []; for (let i = 0; i < nA; i++) f.push(Math.floor(Math.random() * nB));
+    return { kind: 'inverseReason', nA, nB, f };
+  }
+
+  function recordResult(ok) {
+    if (ok) { score++; streak++; } else { streak = 0; }
+    document.getElementById('quiz-score').textContent = String(score);
+    document.getElementById('quiz-streak').textContent = String(streak);
+  }
+
+  function renderPrompt() {
+    const card = document.getElementById('quiz-card');
+    card.innerHTML = '';
+    const q = makePrompt();
+
+    if (q.kind === 'classify') {
+      card.appendChild(el('p', { text: 'Classify this relation. Select every label that applies, then press Check.' }));
+      const dc = el('div', { class: 'diagram-wrap' }); card.appendChild(dc);
+      const diagram = makeArrowDiagram({ labelsLeft: labelsFor(q.nA, 'num'), labelsRight: labelsFor(q.nB, 'alpha'), leftName: 'A', rightName: 'B', readonly: true });
+      dc.appendChild(diagram.svg);
+      diagram.render(q.R);
+      const chkFn = RelEngine.checkFunction(q.R, q.nA, q.nB);
+      const f = RelEngine.functionArray(q.R, q.nA);
+      const truth = {
+        Function: chkFn.ok,
+        Injective: chkFn.ok && RelEngine.checkInjective(f, q.nA).ok,
+        Surjective: chkFn.ok && RelEngine.checkSurjective(f, q.nA, q.nB).ok,
+      };
+      truth.Bijective = truth.Injective && truth.Surjective;
+      const selected = new Set();
+      const togglesWrap = el('div', { class: 'toggles' });
+      ['Function', 'Injective', 'Surjective', 'Bijective'].forEach((name) => {
+        const btn = el('button', { class: 'toggle', 'aria-pressed': 'false', text: name });
+        btn.addEventListener('click', () => {
+          if (selected.has(name)) selected.delete(name); else selected.add(name);
+          btn.setAttribute('aria-pressed', String(selected.has(name)));
+        });
+        togglesWrap.appendChild(btn);
+      });
+      card.appendChild(togglesWrap);
+      const feedback = el('p', { class: 'hint' });
+      const checkBtn = el('button', { class: 'btn primary', text: 'Check' });
+      checkBtn.addEventListener('click', () => {
+        let ok = true;
+        for (const name of ['Function', 'Injective', 'Surjective', 'Bijective']) if (selected.has(name) !== !!truth[name]) ok = false;
+        const trueOnes = ['Function', 'Injective', 'Surjective', 'Bijective'].filter((n) => truth[n]);
+        feedback.innerHTML = ok ? '<span class="pill good">Correct!</span>' :
+          '<span class="pill bad">Not quite.</span> The truth: ' + (trueOnes.length ? trueOnes.join(', ') : 'none of these');
+        recordResult(ok);
+      });
+      card.appendChild(checkBtn);
+      card.appendChild(feedback);
+    } else if (q.kind === 'build') {
+      card.appendChild(el('p', { html: 'Build a function <code>f : A \u2192 B</code> that is <b>' + q.combo.text + '</b> (|A|=' + q.nA + ', |B|=' + q.nB + '), then press Check.' }));
+      const dc = el('div', { class: 'diagram-wrap' }); card.appendChild(dc);
+      let R = new Set();
+      const diagram = makeArrowDiagram({
+        labelsLeft: labelsFor(q.nA, 'num'), labelsRight: labelsFor(q.nB, 'alpha'), leftName: 'A', rightName: 'B',
+        onToggle: (i, j) => { toggleAsFunction(R, q.nA, i, j); diagram.render(R); },
+      });
+      dc.appendChild(diagram.svg);
+      diagram.render(R);
+      const feedback = el('p', { class: 'hint' });
+      const checkBtn = el('button', { class: 'btn primary', text: 'Check' });
+      checkBtn.addEventListener('click', () => {
+        const chkFn = RelEngine.checkFunction(R, q.nA, q.nB);
+        if (!chkFn.ok) { feedback.innerHTML = '<span class="pill bad">Not a function yet</span> \u2014 every element of A needs exactly one arrow.'; recordResult(false); return; }
+        const f = RelEngine.functionArray(R, q.nA);
+        const inj = RelEngine.checkInjective(f, q.nA).ok;
+        const surj = RelEngine.checkSurjective(f, q.nA, q.nB).ok;
+        const ok = inj === q.combo.need.inj && surj === q.combo.need.surj;
+        feedback.innerHTML = ok ? '<span class="pill good">Correct!</span>' : '<span class="pill bad">Not quite</span> \u2014 that one is ' + (inj ? 'injective' : 'not injective') + ' and ' + (surj ? 'surjective' : 'not surjective') + '.';
+        recordResult(ok);
+      });
+      card.appendChild(checkBtn);
+      card.appendChild(feedback);
+    } else if (q.kind === 'equivSpot') {
+      card.appendChild(el('p', { text: 'Which properties does this relation on X have? Select all that apply.' }));
+      const dc = el('div', { class: 'diagram-wrap' }); card.appendChild(dc);
+      const diagram = makeGraphDiagram({ labels: labelsFor(q.n, 'num'), idPrefix: 'quizgraph', readonly: true });
+      dc.appendChild(diagram.svg);
+      diagram.render(q.R);
+      const truth = {
+        Reflexive: RelEngine.checkReflexive(q.R, q.n).ok,
+        Symmetric: RelEngine.checkSymmetric(q.R, q.n).ok,
+        Transitive: RelEngine.checkTransitive(q.R, q.n).ok,
+      };
+      const selected = new Set();
+      const togglesWrap = el('div', { class: 'toggles' });
+      ['Reflexive', 'Symmetric', 'Transitive'].forEach((name) => {
+        const btn = el('button', { class: 'toggle', 'aria-pressed': 'false', text: name });
+        btn.addEventListener('click', () => {
+          if (selected.has(name)) selected.delete(name); else selected.add(name);
+          btn.setAttribute('aria-pressed', String(selected.has(name)));
+        });
+        togglesWrap.appendChild(btn);
+      });
+      card.appendChild(togglesWrap);
+      const feedback = el('p', { class: 'hint' });
+      const checkBtn = el('button', { class: 'btn primary', text: 'Check' });
+      checkBtn.addEventListener('click', () => {
+        let ok = true;
+        for (const name of ['Reflexive', 'Symmetric', 'Transitive']) if (selected.has(name) !== !!truth[name]) ok = false;
+        feedback.innerHTML = ok ? '<span class="pill good">Correct!</span>' : '<span class="pill bad">Not quite.</span> The truth: ' + ['Reflexive', 'Symmetric', 'Transitive'].filter((n) => truth[n]).join(', ');
+        recordResult(ok);
+      });
+      card.appendChild(checkBtn);
+      card.appendChild(feedback);
+    } else if (q.kind === 'compose') {
+      const labA = labelsFor(q.nA, 'num');
+      card.appendChild(el('p', { html: 'Given <code>f</code> and <code>g</code> below, what is <code>(g&compfn;f)(' + labA[q.askA] + ')</code>?' }));
+      const row = el('div', { class: 'row' });
+      const dcf = el('div', { class: 'col diagram-wrap' });
+      const dcg = el('div', { class: 'col diagram-wrap' });
+      const labC = labelsFor(q.nC, 'num').map((x) => '\u2032' + x);
+      const fDiagram = makeArrowDiagram({ labelsLeft: labA, labelsRight: labelsFor(q.nB, 'alpha'), leftName: 'A', rightName: 'B', readonly: true });
+      const gDiagram = makeArrowDiagram({ labelsLeft: labelsFor(q.nB, 'alpha'), labelsRight: labC, leftName: 'B', rightName: 'C', readonly: true });
+      dcf.appendChild(fDiagram.svg); dcg.appendChild(gDiagram.svg);
+      row.appendChild(dcf); row.appendChild(dcg);
+      card.appendChild(row);
+      fDiagram.render(RelEngine.functionToRelation(q.f));
+      gDiagram.render(RelEngine.functionToRelation(q.g));
+      const sel = el('select', {});
+      labC.forEach((lab, k) => sel.appendChild(el('option', { value: String(k), text: lab })));
+      card.appendChild(el('p', {}, [el('label', { text: 'Answer: ' }), sel]));
+      const feedback = el('p', { class: 'hint' });
+      const checkBtn = el('button', { class: 'btn primary', text: 'Check' });
+      checkBtn.addEventListener('click', () => {
+        const correct = q.g[q.f[q.askA]];
+        const ok = parseInt(sel.value, 10) === correct;
+        feedback.innerHTML = ok ? '<span class="pill good">Correct!</span>' : '<span class="pill bad">Not quite</span> \u2014 the answer is ' + labC[correct] + '.';
+        recordResult(ok);
+      });
+      card.appendChild(checkBtn);
+      card.appendChild(feedback);
+    } else {
+      // inverseReason
+      card.appendChild(el('p', { text: 'Does this function have an inverse?' }));
+      const dc = el('div', { class: 'diagram-wrap' }); card.appendChild(dc);
+      const diagram = makeArrowDiagram({ labelsLeft: labelsFor(q.nA, 'num'), labelsRight: labelsFor(q.nB, 'alpha'), leftName: 'A', rightName: 'B', readonly: true });
+      dc.appendChild(diagram.svg);
+      diagram.render(RelEngine.functionToRelation(q.f));
+      const inj = RelEngine.checkInjective(q.f, q.nA).ok;
+      const surj = RelEngine.checkSurjective(q.f, q.nA, q.nB).ok;
+      const hasInverse = inj && surj;
+      const yesBtn = el('button', { class: 'btn', text: 'Yes, it has an inverse' });
+      const noBtn = el('button', { class: 'btn', text: 'No inverse', style: 'margin-left:0.5rem;' });
+      const feedback = el('p', { class: 'hint' });
+      function finish(guessYes) {
+        const ok = guessYes === hasInverse;
+        let reasonText = '';
+        if (!hasInverse) {
+          if (!inj && !surj) reasonText = ' (not injective and not surjective)';
+          else if (!inj) reasonText = ' (not injective)';
+          else reasonText = ' (not surjective)';
+        }
+        feedback.innerHTML = ok ? '<span class="pill good">Correct!</span>' + reasonText :
+          '<span class="pill bad">Not quite.</span> ' + (hasInverse ? 'It IS bijective, so it does have an inverse.' : 'It does NOT have an inverse' + reasonText + '.');
+        recordResult(ok);
+      }
+      yesBtn.addEventListener('click', () => finish(true));
+      noBtn.addEventListener('click', () => finish(false));
+      card.appendChild(yesBtn); card.appendChild(noBtn); card.appendChild(feedback);
+    }
+  }
+
+  function wire() { document.getElementById('quiz-new').addEventListener('click', renderPrompt); }
+  return { init() { wire(); renderPrompt(); } };
+})();
+
+/* =====================================================================
+   Tabs
+   ===================================================================== */
+function initTabs() {
+  const buttons = Array.from(document.querySelectorAll('nav.tabs button'));
+  function activate(name) {
+    buttons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    document.querySelectorAll('main .panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  }
+  buttons.forEach((b) => b.addEventListener('click', () => activate(b.dataset.tab)));
+  const initial = (location.hash || '').replace('#', '');
+  if (['cart', 'func', 'isb', 'comp', 'inv', 'equiv', 'quiz'].includes(initial)) activate(initial);
+}
+
+/* =====================================================================
+   Self-test (run with ?selftest in the URL)
+   ===================================================================== */
+function runSelfTest() {
+  const lines = [];
+  let pass = 0, fail = 0;
+  function check(name, cond) {
+    if (cond) { pass++; lines.push('PASS: ' + name); } else { fail++; lines.push('FAIL: ' + name); }
+  }
+  function relFromPairs(arr) { const R = new Set(); arr.forEach(([i, j]) => R.add(i + ',' + j)); return R; }
+  function allFunctions(nA, nB) {
+    const results = []; const f = new Array(nA).fill(0);
+    (function rec(i) {
+      if (i === nA) { results.push(f.slice()); return; }
+      for (let j = 0; j < nB; j++) { f[i] = j; rec(i + 1); }
+    })(0);
+    return results;
+  }
+  function bruteFunctionOk(R, nA, nB) {
+    for (let i = 0; i < nA; i++) { let c = 0; for (let j = 0; j < nB; j++) if (R.has(i + ',' + j)) c++; if (c !== 1) return false; }
+    return true;
+  }
+  function bruteInjective(f, nA) { const seen = new Set(); for (let i = 0; i < nA; i++) { if (seen.has(f[i])) return false; seen.add(f[i]); } return true; }
+  function bruteSurjective(f, nA, nB) { const seen = new Set(f); for (let j = 0; j < nB; j++) if (!seen.has(j)) return false; return true; }
+  function factorial(k) { let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; }
+  function isValidPartition(classes, n) {
+    const seen = new Array(n).fill(false);
+    for (const cls of classes) for (const x of cls) { if (seen[x]) return false; seen[x] = true; }
+    return seen.every(Boolean);
+  }
+
+  // 1. checkFunction vs brute force, over ALL relations for small nA,nB
+  let fnOk = true;
+  for (let nA = 1; nA <= 3 && fnOk; nA++) for (let nB = 1; nB <= 3 && fnOk; nB++) {
+    const total = 1 << (nA * nB);
+    for (let mask = 0; mask < total; mask++) {
+      const R = new Set(); let idx = 0;
+      for (let i = 0; i < nA; i++) for (let j = 0; j < nB; j++) { if ((mask >> idx) & 1) R.add(i + ',' + j); idx++; }
+      if (RelEngine.checkFunction(R, nA, nB).ok !== bruteFunctionOk(R, nA, nB)) { fnOk = false; break; }
+    }
+  }
+  check('checkFunction matches brute force over all relations (nA,nB up to 3)', fnOk);
+
+  // 2. checkInjective/checkSurjective vs brute force, over all functions for small sizes
+  let injSurjOk = true;
+  for (let nA = 1; nA <= 4 && injSurjOk; nA++) for (let nB = 1; nB <= 4 && injSurjOk; nB++) {
+    for (const f of allFunctions(nA, nB)) {
+      const inj = RelEngine.checkInjective(f, nA).ok, surj = RelEngine.checkSurjective(f, nA, nB).ok;
+      if (inj !== bruteInjective(f, nA) || surj !== bruteSurjective(f, nA, nB)) { injSurjOk = false; break; }
+    }
+  }
+  check('checkInjective/checkSurjective match brute force (nA,nB up to 4)', injSurjOk);
+
+  // 3. number of bijections on a k-set equals k!
+  let bijCountOk = true;
+  for (let k = 1; k <= 4; k++) {
+    let count = 0;
+    for (const f of allFunctions(k, k)) if (RelEngine.checkBijective(f, k, k).ok) count++;
+    if (count !== factorial(k)) bijCountOk = false;
+  }
+  check('number of bijections on a k-set equals k!', bijCountOk);
+
+  // 4. countFunctions/countRelations formulas
+  let countsOk = true;
+  for (let nA = 1; nA <= 4; nA++) for (let nB = 1; nB <= 4; nB++) {
+    if (RelEngine.countFunctions(nA, nB) !== Math.pow(nB, nA)) countsOk = false;
+    if (RelEngine.countRelations(nA, nB) !== Math.pow(2, nA * nB)) countsOk = false;
+  }
+  check('countFunctions/countRelations formulas', countsOk);
+
+  // 5. composition preserves injective/surjective, brute force over all f,g on 3x3x3
+  let compOk = true;
+  const nA3 = 3, nB3 = 3, nC3 = 3;
+  for (const f of allFunctions(nA3, nB3)) {
+    for (const g of allFunctions(nB3, nC3)) {
+      const gf = RelEngine.composeFn(f, g);
+      const fInj = RelEngine.checkInjective(f, nA3).ok, gInj = RelEngine.checkInjective(g, nB3).ok;
+      const fSurj = RelEngine.checkSurjective(f, nA3, nB3).ok, gSurj = RelEngine.checkSurjective(g, nB3, nC3).ok;
+      const gfInj = RelEngine.checkInjective(gf, nA3).ok, gfSurj = RelEngine.checkSurjective(gf, nA3, nC3).ok;
+      if (fInj && gInj && !gfInj) compOk = false;
+      if (fSurj && gSurj && !gfSurj) compOk = false;
+    }
+  }
+  check('composition preserves injective/surjective (brute force, 3x3x3)', compOk);
+
+  // 6. f bijective iff converse(f) is a function
+  let converseOk = true;
+  for (let nA = 1; nA <= 3; nA++) for (let nB = 1; nB <= 3; nB++) {
+    for (const f of allFunctions(nA, nB)) {
+      const R = RelEngine.functionToRelation(f);
+      const bij = RelEngine.checkBijective(f, nA, nB).ok;
+      const invIsFn = RelEngine.checkFunction(RelEngine.converseRel(R), nB, nA).ok;
+      if (bij !== invIsFn) converseOk = false;
+    }
+  }
+  check('f bijective iff converse(f) is a function', converseOk);
+
+  // 7. equivalence relation checks on known cases
+  const eq1 = relFromPairs([[0, 0], [1, 1], [2, 2]]);
+  check('equality relation is reflexive+symmetric+transitive', RelEngine.checkReflexive(eq1, 3).ok && RelEngine.checkSymmetric(eq1, 3).ok && RelEngine.checkTransitive(eq1, 3).ok);
+  const empty1 = new Set();
+  check('empty relation is symmetric+transitive but not reflexive (n>0)', RelEngine.checkSymmetric(empty1, 3).ok && RelEngine.checkTransitive(empty1, 3).ok && !RelEngine.checkReflexive(empty1, 3).ok);
+  const full1 = new Set(); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) full1.add(i + ',' + j);
+  check('full relation is reflexive+symmetric+transitive', RelEngine.checkReflexive(full1, 4).ok && RelEngine.checkSymmetric(full1, 4).ok && RelEngine.checkTransitive(full1, 4).ok);
+
+  // 8. equivalenceClasses produce a genuine partition, and congruence mod 3 gives the right classes
+  const mod3 = new Set(); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if (i % 3 === j % 3) mod3.add(i + ',' + j);
+  check('equivalenceClasses produce a genuine partition (mod3, equality, full)',
+    isValidPartition(RelEngine.equivalenceClasses(mod3, 6), 6) &&
+    isValidPartition(RelEngine.equivalenceClasses(eq1, 3), 3) &&
+    isValidPartition(RelEngine.equivalenceClasses(full1, 4), 4));
+  const mod3ClassSet = new Set(RelEngine.equivalenceClasses(mod3, 6).map((c) => c.slice().sort((a, b) => a - b).join('-')));
+  check('congruence mod 3 on {0..5} gives classes {0,3} {1,4} {2,5}', mod3ClassSet.has('0-3') && mod3ClassSet.has('1-4') && mod3ClassSet.has('2-5') && mod3ClassSet.size === 3);
+
+  // 9. closures
+  const base = relFromPairs([[0, 1], [1, 2]]);
+  const rc = RelEngine.reflexiveClosure(base, 3), sc = RelEngine.symmetricClosure(base, 3), tc = RelEngine.transitiveClosure(base, 3);
+  check('reflexive/symmetric/transitive closures work', RelEngine.checkReflexive(rc, 3).ok && RelEngine.checkSymmetric(sc, 3).ok && RelEngine.checkTransitive(tc, 3).ok && tc.has('0,2'));
+
+  // 10. Exercise 28-style example: symmetric+transitive but not reflexive
+  const ex28 = new Set(); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) ex28.add(i + ',' + j);
+  check('Exercise 28 example is symmetric+transitive but NOT reflexive on the full 5-set', RelEngine.checkSymmetric(ex28, 5).ok && RelEngine.checkTransitive(ex28, 5).ok && !RelEngine.checkReflexive(ex28, 5).ok);
+
+  // 11. DOM wiring smoke test
+  check('Cartesian tab arrow diagram rendered', !!document.querySelector('#cart-diagram svg.reldiagram'));
+  check('Cartesian tab grid rendered', !!document.querySelector('#cart-grid table.grid-table'));
+  check('Equivalence tab graph diagram rendered', !!document.querySelector('#equiv-diagram svg.reldiagram'));
+  check('Composition tab has two editable diagrams + one readonly result', document.querySelectorAll('#comp-diagram svg.reldiagram').length === 2 && !!document.querySelector('#comp-result svg.reldiagram'));
+
+  const summary = `${pass} passed, ${fail} failed`;
+  lines.push('---'); lines.push(summary);
+  const out = document.getElementById('selftest-output');
+  out.hidden = false;
+  out.textContent = lines.join('\n');
+  document.body.setAttribute('data-selftest-status', fail === 0 ? 'pass' : 'fail');
+  document.body.setAttribute('data-selftest-summary', summary);
+}
+
+/* =====================================================================
+   Boot
+   ===================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  initTabs();
+  CartesianTab.init();
+  FunctionsTab.init();
+  InjSurjBijTab.init();
+  CompositionTab.init();
+  InversesTab.init();
+  EquivalenceTab.init();
+  QuizTab.init();
+  if (location.search.includes('selftest')) runSelfTest();
+});
+</script>
+</body>
+</html>

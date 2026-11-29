@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logic &amp; Sets Playground</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --text: #1d1b16;
+    --muted: #6b675f;
+    --border: #d9d4c8;
+    --accent: #8a5a2b;
+    --accent-soft: #f0e1cc;
+    --dim-fill: #d8d4c8;
+    --dim-stroke: #a39d8d;
+    --lit-fill: #ffb703;
+    --lit-glow: rgba(255, 183, 3, 0.65);
+    --true-color: #9a6a16;
+    --false-color: #6b675f;
+    --good: #3d7a3d;
+    --bad: #a8402f;
+    --code-bg: #efece3;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b;
+      --panel: #212227;
+      --text: #ece9e2;
+      --muted: #a3a097;
+      --border: #3a3b40;
+      --accent: #e2a84f;
+      --accent-soft: #3a2f1d;
+      --dim-fill: #32333a;
+      --dim-stroke: #55565e;
+      --lit-fill: #ffb703;
+      --lit-glow: rgba(255, 183, 3, 0.55);
+      --true-color: #ffcf7a;
+      --false-color: #8d8a80;
+      --good: #6fbf6f;
+      --bad: #e0776a;
+      --code-bg: #2a2b31;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  body { padding-bottom: 3rem; }
+  header.app-header {
+    padding: 1.25rem 1rem 0.5rem;
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  header.app-header h1 {
+    margin: 0 0 0.15rem;
+    font-size: 1.5rem;
+  }
+  header.app-header p.subtitle {
+    margin: 0 0 1rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  nav.tabs {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 1rem;
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  nav.tabs button {
+    appearance: none;
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 0.55rem 0.9rem;
+    border-radius: 8px 8px 0 0;
+    font-size: 0.95rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  nav.tabs button[aria-selected="true"] {
+    background: var(--panel);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: var(--shadow);
+  }
+  nav.tabs button:hover { color: var(--text); }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+  .panel {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0 10px 10px 10px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .panel.active { display: block; }
+  .panel h2 { margin-top: 0; font-size: 1.15rem; }
+  .panel > p.help { color: var(--muted); font-size: 0.92rem; margin-top: -0.25rem; }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem;
+    margin: 0.75rem 0;
+    background: var(--bg);
+  }
+  .row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+  .col { flex: 1 1 260px; min-width: 240px; }
+
+  /* Toggle switches for P/Q/R */
+  .toggles { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 0.5rem 0 1rem; }
+  button.toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  button.toggle .dot {
+    width: 0.8rem; height: 0.8rem; border-radius: 50%;
+    background: var(--dim-stroke);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  button.toggle[aria-pressed="true"] { border-color: var(--accent); }
+  button.toggle[aria-pressed="true"] .dot {
+    background: var(--lit-fill);
+    box-shadow: 0 0 8px var(--lit-glow);
+  }
+  button.toggle .val { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+
+  /* Lamps */
+  .lamps { display: flex; gap: 0.9rem; flex-wrap: wrap; margin: 0.75rem 0; }
+  .lamp {
+    text-align: center;
+    width: 118px;
+    padding: 0.65rem 0.4rem 0.5rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .lamp .bulb {
+    margin: 0 auto 0.4rem;
+    width: 2.6rem; height: 2.6rem;
+    border-radius: 50%;
+    background: var(--dim-fill);
+    border: 2px solid var(--dim-stroke);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 700; color: var(--muted);
+    transition: background 0.2s, box-shadow 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .lamp.lit .bulb {
+    background: var(--lit-fill);
+    border-color: var(--lit-fill);
+    color: #3a2b00;
+    box-shadow: 0 0 14px var(--lit-glow);
+  }
+  .lamp .label { font-size: 0.95rem; font-weight: 700; }
+  .lamp .setlabel { font-size: 0.78rem; color: var(--muted); }
+  .lamp .state { font-size: 0.8rem; margin-top: 0.15rem; font-weight: 700; }
+  .lamp.lit .state { color: var(--true-color); }
+  .lamp:not(.lit) .state { color: var(--false-color); }
+
+  table.truth {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.92rem;
+  }
+  table.truth th, table.truth td {
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.55rem;
+    text-align: center;
+  }
+  table.truth th { background: var(--code-bg); }
+  table.truth tr.current-row td { background: var(--accent-soft); font-weight: 700; }
+  table.truth tr.clickable { cursor: pointer; }
+  table.truth tr.clickable:hover td { background: var(--code-bg); }
+  td.is-true { color: var(--true-color); font-weight: 700; }
+  td.is-false { color: var(--false-color); }
+
+  select, input[type="text"] {
+    font-size: 0.95rem;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+  }
+  button.btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 0.4rem 0.8rem;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn:hover { filter: brightness(1.05); }
+  button.btn[disabled] { opacity: 0.5; cursor: default; }
+
+  .pill {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .pill.good { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.05rem 0.3rem; border-radius: 4px; }
+
+  /* Venn */
+  .venn-wrap { text-align: center; }
+  svg.venn { max-width: 100%; height: auto; touch-action: none; }
+  .region { fill: var(--dim-fill); transition: fill 0.2s, filter 0.2s; }
+  .region.lit { fill: var(--lit-fill); filter: drop-shadow(0 0 7px var(--lit-glow)); }
+  .circle-outline { fill: none; stroke: var(--dim-stroke); stroke-width: 2.5; }
+  .universe-outline { fill: none; stroke: var(--border); stroke-width: 2; }
+  .circle-label { font-size: 22px; font-weight: 800; fill: var(--text); font-family: inherit; }
+  .hit-area { fill: transparent; cursor: pointer; }
+  .hit-area.nohover { cursor: default; }
+  .region.manual { cursor: pointer; }
+  .point-x {
+    fill: var(--accent);
+    stroke: var(--panel);
+    stroke-width: 2.5;
+    cursor: grab;
+  }
+  .point-x-label { font-size: 20px; font-weight: 800; fill: var(--text); }
+
+  .readout {
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+    min-height: 1.3rem;
+    color: var(--muted);
+  }
+  .readout b { color: var(--text); }
+
+  .law-sides { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .law-side { flex: 1 1 260px; min-width: 240px; text-align: center; }
+  .law-side h3 { font-size: 0.95rem; margin: 0 0 0.3rem; }
+
+  .score-bar { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.75rem; font-weight: 700; }
+  .score-bar .streak { color: var(--accent); }
+
+  footer.app-footer {
+    max-width: 980px;
+    margin: 1.5rem auto 0;
+    padding: 0 1rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  kbd {
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 0.05rem 0.4rem;
+    font-family: ui-monospace, monospace;
+    background: var(--code-bg);
+  }
+  #selftest-output {
+    white-space: pre-wrap;
+    font-size: 0.85rem;
+    background: var(--code-bg);
+    padding: 1rem;
+    border-radius: 8px;
+    max-width: 980px;
+    margin: 1rem auto;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Logic &amp; Sets Playground</h1>
+  <p class="subtitle">A companion to Judson's <em>Abstract Algebra</em>, Chapter 1. Toggle booleans, click Venn
+  regions, and watch the logic/sets correspondence light up.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Playground sections">
+  <button role="tab" id="tabbtn-logic" aria-controls="tab-logic" aria-selected="true" data-tab="logic">Logic Lab</button>
+  <button role="tab" id="tabbtn-venn" aria-controls="tab-venn" aria-selected="false" data-tab="venn">Venn Diagrams</button>
+  <button role="tab" id="tabbtn-laws" aria-controls="tab-laws" aria-selected="false" data-tab="laws">Law Checker</button>
+  <button role="tab" id="tabbtn-link" aria-controls="tab-link" aria-selected="false" data-tab="link">Logic &harr; Sets</button>
+  <button role="tab" id="tabbtn-challenge" aria-controls="tab-challenge" aria-selected="false" data-tab="challenge">Challenges</button>
+</nav>
+
+<main>
+
+  <!-- ===================== TAB: LOGIC LAB ===================== -->
+  <section id="tab-logic" class="panel active" role="tabpanel" aria-labelledby="tabbtn-logic">
+    <h2>Logic Lab</h2>
+    <p class="help">Toggle <b>P</b> and <b>Q</b> (keys <kbd>P</kbd> / <kbd>Q</kbd>). Watch which lamps light up,
+      and click any row of the truth table to jump straight to it.</p>
+
+    <div class="toggles">
+      <button class="toggle" id="logic-toggle-p" aria-pressed="false" data-var="p">
+        <span class="dot"></span><span>P</span><span class="val">False</span>
+      </button>
+      <button class="toggle" id="logic-toggle-q" aria-pressed="false" data-var="q">
+        <span class="dot"></span><span>Q</span><span class="val">False</span>
+      </button>
+    </div>
+
+    <div class="lamps" id="logic-lamps"></div>
+
+    <div class="row">
+      <div class="col">
+        <h3 style="margin-bottom:0.3rem;">Truth table</h3>
+        <div id="logic-truth-table"></div>
+      </div>
+      <div class="col">
+        <h3 style="margin-bottom:0.3rem;">Why this matters</h3>
+        <p class="help" style="margin:0;">
+          These six lamps are exactly the connectives from §1.1&ndash;1.2: negation, &and;, &or;, &rarr;, &harr;,
+          and exclusive-or (symmetric difference in disguise). The <b>Logic &harr; Sets</b> tab shows the very
+          same formulas lighting up regions of a Venn diagram &mdash; a set is just "the collection of points
+          where a logical formula about membership is true."
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: VENN DIAGRAMS ===================== -->
+  <section id="tab-venn" class="panel" role="tabpanel" aria-labelledby="tabbtn-venn">
+    <h2>Venn Diagrams</h2>
+    <p class="help">Pick a set expression and watch its region(s) light up. Click a region to see its membership
+      bits, or switch to "Build your own" and click regions directly.</p>
+
+    <div class="row" style="align-items:center; margin-bottom:0.5rem;">
+      <label for="venn-mode">Sets: </label>
+      <select id="venn-mode">
+        <option value="2">Two sets (A, B)</option>
+        <option value="3">Three sets (A, B, C)</option>
+      </select>
+      <label for="venn-expr">Expression: </label>
+      <select id="venn-expr"></select>
+      <button class="btn" id="venn-build-own-toggle">Build your own</button>
+    </div>
+
+    <div class="row">
+      <div class="col venn-wrap">
+        <div id="venn-container"></div>
+        <div class="readout" id="venn-readout">Click inside the diagram to inspect a point.</div>
+      </div>
+      <div class="col">
+        <h3 style="margin-bottom:0.3rem;">Membership condition</h3>
+        <p id="venn-condition" class="mono" style="font-size:1.05rem;"></p>
+        <div id="venn-truth-table"></div>
+        <p class="help" id="venn-build-own-readout" style="display:none;"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: LAW CHECKER ===================== -->
+  <section id="tab-laws" class="panel" role="tabpanel" aria-labelledby="tabbtn-laws">
+    <h2>Law Checker</h2>
+    <p class="help">Pick a claimed law. Both sides are drawn as Venn diagrams (circles here stand for the "truth
+      set" of P, Q and R) and as truth-table columns. If the law is false, the mismatched region flashes and a
+      counterexample row is highlighted.</p>
+
+    <div class="row" style="align-items:center; margin-bottom:0.5rem;">
+      <label for="law-select">Law:</label>
+      <select id="law-select"></select>
+    </div>
+
+    <div id="law-verdict" class="card"></div>
+
+    <div class="law-sides" id="law-venn-row"></div>
+
+    <h3 style="margin-top:1rem;">Side-by-side truth table</h3>
+    <div id="law-truth-table"></div>
+  </section>
+
+  <!-- ===================== TAB: LOGIC <-> SETS ===================== -->
+  <section id="tab-link" class="panel" role="tabpanel" aria-labelledby="tabbtn-link">
+    <h2>Logic &harr; Sets</h2>
+    <p class="help">Drag the point <b>x</b> around the diagram (or toggle its membership below). The lamps and
+      the diagram always agree: "x is in the lit region" and "the formula is True" are the same fact. This is the
+      one tab that deliberately shows <b>both</b> notations side by side &mdash; every other tab sticks to just one,
+      to keep things uncluttered.</p>
+
+    <div class="row" style="align-items:center; margin-bottom:0.5rem;">
+      <label for="link-mode">Sets: </label>
+      <select id="link-mode">
+        <option value="2">Two sets (A, B)</option>
+        <option value="3">Three sets (A, B, C)</option>
+      </select>
+      <label for="link-expr">Expression: </label>
+      <select id="link-expr"></select>
+    </div>
+
+    <div class="row">
+      <div class="col venn-wrap">
+        <div id="link-container"></div>
+      </div>
+      <div class="col">
+        <div class="toggles" id="link-toggles"></div>
+        <div class="lamps" id="link-lamps"></div>
+        <p class="help" id="link-explainer" style="margin-top:0.5rem;"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: CHALLENGES ===================== -->
+  <section id="tab-challenge" class="panel" role="tabpanel" aria-labelledby="tabbtn-challenge">
+    <h2>Challenges</h2>
+    <p class="help">A new prompt every round. Light up regions, set toggles, or call a law real/fake &mdash;
+      the app checks your answer by brute force, so there's no way to cheat it (or be cheated by it).</p>
+
+    <div class="score-bar">
+      <span>Score: <span id="challenge-score">0</span></span>
+      <span class="streak">Streak: <span id="challenge-streak">0</span></span>
+      <button class="btn" id="challenge-new" style="margin-left:auto;">New challenge</button>
+    </div>
+
+    <div id="challenge-card" class="card"></div>
+  </section>
+
+</main>
+
+<pre id="selftest-output" hidden></pre>
+
+<footer class="app-footer">
+  <p>Shortcuts: <kbd>P</kbd> <kbd>Q</kbd> <kbd>R</kbd> toggle the variables wherever they're shown.
+  Everything on this page is computed live by brute-force truth tables &mdash; nothing is hard-coded as
+  "the answer." Open with <code>?selftest</code> in the URL to run the internal self-checks.</p>
+</footer>
+
+<script>
+'use strict';
+/* =====================================================================
+   Logic & Sets Playground
+   Single-file, no dependencies. Core idea: every expression here is a
+   function (a,b,c) -> boolean. The SAME function drives:
+     - a lamp (apply it to the P/Q/R toggle state)
+     - a Venn diagram (apply it to each of the 2^n region bit patterns)
+   so "logic" and "sets" are never two separate implementations.
+   ===================================================================== */
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const el = document.createElementNS(SVGNS, tag);
+  if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+function el(tag, attrs, children) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'text') e.textContent = attrs[k];
+    else if (k === 'html') e.innerHTML = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  if (children) for (const c of children) if (c) e.appendChild(c);
+  return e;
+}
+
+/* ---------------------------------------------------------------------
+   Expression catalog: the single source of truth for both logic and
+   sets. `arity` is the minimum number of variables the formula uses.
+   fn always has signature (a, b, c) -> boolean; unused args are ignored.
+   --------------------------------------------------------------------- */
+const CATALOG = [
+  { id: 'not_a',    logic: '&not;P',              set: 'A&#7580;',                    arity: 1, fn: (a) => !a },
+  { id: 'and',      logic: 'P &and; Q',           set: 'A &cap; B',                   arity: 2, fn: (a,b) => a && b },
+  { id: 'or',       logic: 'P &or; Q',            set: 'A &cup; B',                   arity: 2, fn: (a,b) => a || b },
+  { id: 'implies',  logic: 'P &rarr; Q',          set: 'A&#7580; &cup; B',            arity: 2, fn: (a,b) => (!a) || b },
+  { id: 'iff',      logic: 'P &harr; Q',          set: '(A&cap;B) &cup; (A&#7580;&cap;B&#7580;)', arity: 2, fn: (a,b) => a === b },
+  { id: 'xor',      logic: 'P &oplus; Q',         set: 'A &Delta; B',                 arity: 2, fn: (a,b) => a !== b },
+  { id: 'a_minus_b',logic: 'P &and; &not;Q',      set: 'A \\ B',                      arity: 2, fn: (a,b) => a && !b },
+  { id: 'b_minus_a',logic: '&not;P &and; Q',      set: 'B \\ A',                      arity: 2, fn: (a,b) => !a && b },
+  { id: 'nand',     logic: '&not;(P &and; Q)',    set: '(A &cap; B)&#7580;',          arity: 2, fn: (a,b) => !(a && b) },
+  { id: 'nor',      logic: '&not;(P &or; Q)',     set: '(A &cup; B)&#7580;',          arity: 2, fn: (a,b) => !(a || b) },
+  { id: 'and3',     logic: 'P &and; Q &and; R',   set: 'A &cap; B &cap; C',           arity: 3, fn: (a,b,c) => a && b && c },
+  { id: 'or3',      logic: 'P &or; Q &or; R',     set: 'A &cup; B &cup; C',           arity: 3, fn: (a,b,c) => a || b || c },
+  { id: 'dist_and_or',     logic: 'P &and; (Q &or; R)',        set: 'A &cap; (B &cup; C)',          arity: 3, fn: (a,b,c) => a && (b || c) },
+  { id: 'dist_and_or_rhs', logic: '(P&and;Q) &or; (P&and;R)',  set: '(A&cap;B) &cup; (A&cap;C)',    arity: 3, fn: (a,b,c) => (a && b) || (a && c) },
+  { id: 'dist_or_and',     logic: 'P &or; (Q &and; R)',        set: 'A &cup; (B &cap; C)',          arity: 3, fn: (a,b,c) => a || (b && c) },
+  { id: 'dist_or_and_rhs', logic: '(P&or;Q) &and; (P&or;R)',   set: '(A&cup;B) &cap; (A&cup;C)',    arity: 3, fn: (a,b,c) => (a || b) && (a || c) },
+  { id: 'a_minus_bc',      logic: 'P &and; &not;(Q &or; R)',   set: 'A \\ (B &cup; C)',             arity: 3, fn: (a,b,c) => a && !(b || c) },
+  { id: 'a_minus_b_cap_a_minus_c', logic: '(P&and;&not;Q) &and; (P&and;&not;R)', set: '(A\\B) &cap; (A\\C)', arity: 3, fn: (a,b,c) => (a && !b) && (a && !c) },
+  { id: 'symdiff_ab_c',    logic: '(P &oplus; Q) &and; &not;R', set: '(A &Delta; B) \\ C',          arity: 3, fn: (a,b,c) => (a !== b) && !c },
+];
+function catalogById(id) { return CATALOG.find((e) => e.id === id); }
+function catalogForArity(n) { return CATALOG.filter((e) => e.arity <= n); }
+
+/* ---------------------------------------------------------------------
+   Truth-table helpers
+   --------------------------------------------------------------------- */
+function varNames(n, kind) {
+  const logicNames = ['P', 'Q', 'R'];
+  const setNames = ['A', 'B', 'C'];
+  return (kind === 'set' ? setNames : logicNames).slice(0, n);
+}
+// All 2^n boolean rows, bit i of `row index` corresponds to variable i.
+function allRows(n) {
+  const rows = [];
+  for (let m = 0; m < (1 << n); m++) {
+    const vals = [];
+    for (let i = 0; i < n; i++) vals.push(((m >> i) & 1) === 1);
+    rows.push(vals);
+  }
+  return rows;
+}
+function evalExpr(expr, vals) { return !!expr.fn(vals[0], vals[1], vals[2]); }
+
+/* =====================================================================
+   Venn engine: builds an SVG with 2^n independently-fillable regions
+   using nested clip-paths, plus a transparent hit-area for picking a
+   region by click/drag.
+   ===================================================================== */
+function makeVennEngine(n, idPrefix, opts) {
+  opts = opts || {};
+  const defaultLabels = ['A', 'B', 'C'];
+  const labels = opts.labels || defaultLabels;
+  const VB_W = 400, VB_H = n === 3 ? 380 : 340;
+  const UNI = { x: 10, y: 10, w: VB_W - 20, h: VB_H - 20 };
+  let circles;
+  if (n === 1) {
+    circles = [
+      { cx: 200, cy: 180, r: 120, label: labels[0], lx: 200, ly: 40 },
+    ];
+  } else if (n === 2) {
+    circles = [
+      { cx: 150, cy: 165, r: 95, label: labels[0], lx: 75, ly: 75 },
+      { cx: 250, cy: 165, r: 95, label: labels[1], lx: 325, ly: 75 },
+    ];
+  } else {
+    circles = [
+      { cx: 150, cy: 150, r: 92, label: labels[0], lx: 68, ly: 62 },
+      { cx: 250, cy: 150, r: 92, label: labels[1], lx: 332, ly: 62 },
+      { cx: 200, cy: 232, r: 92, label: labels[2], lx: 200, ly: 353 },
+    ];
+  }
+
+  const svg = svgEl('svg', {
+    class: 'venn', viewBox: `0 0 ${VB_W} ${VB_H}`,
+    'aria-label': n + '-set Venn diagram',
+  });
+  const defs = svgEl('defs', {}, svg);
+  const regionsLayer = svgEl('g', { class: 'regions-layer' }, svg);
+  const outlineLayer = svgEl('g', { class: 'outline-layer' }, svg);
+
+  function rectPath(r) {
+    return `M ${r.x},${r.y} H ${r.x + r.w} V ${r.y + r.h} H ${r.x} Z`;
+  }
+  function circlePath(c) {
+    return `M ${c.cx - c.r},${c.cy} ` +
+      `A ${c.r},${c.r} 0 1,0 ${c.cx + c.r},${c.cy} ` +
+      `A ${c.r},${c.r} 0 1,0 ${c.cx - c.r},${c.cy} Z`;
+  }
+
+  circles.forEach((c, i) => {
+    svgEl('clipPath', { id: `${idPrefix}-in${i}` }, defs)
+      .appendChild(svgEl('circle', { cx: c.cx, cy: c.cy, r: c.r }));
+    const outClip = svgEl('clipPath', { id: `${idPrefix}-out${i}` }, defs);
+    svgEl('path', { d: rectPath(UNI) + ' ' + circlePath(c), 'clip-rule': 'evenodd' }, outClip);
+  });
+
+  const regionEls = {};
+  for (let bits = 0; bits < (1 << n); bits++) {
+    let node = null;
+    for (let i = 0; i < n; i++) {
+      const bitSet = ((bits >> i) & 1) === 1;
+      const clipId = bitSet ? `${idPrefix}-in${i}` : `${idPrefix}-out${i}`;
+      const g = svgEl('g', { 'clip-path': `url(#${clipId})` }, node ? node : regionsLayer);
+      node = g;
+    }
+    const rect = svgEl('rect', {
+      x: UNI.x, y: UNI.y, width: UNI.w, height: UNI.h,
+      class: 'region', 'data-bits': bits,
+    }, node);
+    regionEls[bits] = rect;
+  }
+
+  svgEl('rect', { x: UNI.x, y: UNI.y, width: UNI.w, height: UNI.h, rx: 10, class: 'universe-outline' }, outlineLayer);
+  circles.forEach((c) => {
+    svgEl('circle', { cx: c.cx, cy: c.cy, r: c.r, class: 'circle-outline' }, outlineLayer);
+    const t = svgEl('text', { x: c.lx, y: c.ly, class: 'circle-label', 'text-anchor': 'middle' }, outlineLayer);
+    t.textContent = c.label;
+  });
+  const uLabel = svgEl('text', {
+    x: UNI.x + 14, y: UNI.y + 24, class: 'circle-label', style: 'font-size:16px;', 'text-anchor': 'start',
+  }, outlineLayer);
+  uLabel.textContent = 'U';
+
+  const hitArea = svgEl('rect', {
+    x: UNI.x, y: UNI.y, width: UNI.w, height: UNI.h, class: 'hit-area',
+  }, svg);
+
+  function clientToUser(clientX, clientY) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX; pt.y = clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return { x: 0, y: 0 };
+    const p = pt.matrixTransform(ctm.inverse());
+    return { x: p.x, y: p.y };
+  }
+  function bitsAt(x, y) {
+    let bits = 0;
+    circles.forEach((c, i) => {
+      const dx = x - c.cx, dy = y - c.cy;
+      if (dx * dx + dy * dy <= c.r * c.r) bits |= (1 << i);
+    });
+    return bits;
+  }
+  function inUniverse(x, y) {
+    return x >= UNI.x && x <= UNI.x + UNI.w && y >= UNI.y && y <= UNI.y + UNI.h;
+  }
+  // Representative point guaranteed to lie in the given region (for the
+  // draggable-point tab, so toggling membership can relocate the point).
+  // Picks the point deepest inside the region (farthest from any boundary),
+  // rather than merely "a" point, so it never lands right on a cusp.
+  function representativePoint(bits) {
+    const RES = 48;
+    let best = null, bestDepth = -Infinity;
+    for (let gx = 0; gx <= RES; gx++) {
+      for (let gy = 0; gy <= RES; gy++) {
+        const x = UNI.x + (UNI.w * gx) / RES;
+        const y = UNI.y + (UNI.h * gy) / RES;
+        if (bitsAt(x, y) !== bits) continue;
+        let depth = Math.min(x - UNI.x, UNI.x + UNI.w - x, y - UNI.y, UNI.y + UNI.h - y);
+        circles.forEach((c, i) => {
+          const d = Math.sqrt((x - c.cx) ** 2 + (y - c.cy) ** 2);
+          const inside = ((bits >> i) & 1) === 1;
+          depth = Math.min(depth, inside ? (c.r - d) : (d - c.r));
+        });
+        if (depth > bestDepth) { bestDepth = depth; best = { x, y }; }
+      }
+    }
+    return best || { x: UNI.x + UNI.w / 2, y: UNI.y + UNI.h / 2 };
+  }
+
+  return {
+    svg, n, circles, UNI,
+    setLitByFn(fn) {
+      for (let bits = 0; bits < (1 << n); bits++) {
+        const vals = [0, 1, 2].map((i) => ((bits >> i) & 1) === 1);
+        regionEls[bits].classList.toggle('lit', !!fn(vals[0], vals[1], vals[2]));
+      }
+    },
+    setLitByBitSet(bitSet) {
+      for (let bits = 0; bits < (1 << n); bits++) {
+        regionEls[bits].classList.toggle('lit', bitSet.has(bits));
+      }
+    },
+    setManualToggle(onToggle) {
+      for (let bits = 0; bits < (1 << n); bits++) {
+        regionEls[bits].classList.add('manual');
+      }
+      hitArea.addEventListener('click', (ev) => {
+        const p = clientToUser(ev.clientX, ev.clientY);
+        if (!inUniverse(p.x, p.y)) return;
+        onToggle(bitsAt(p.x, p.y));
+      });
+    },
+    onClick(cb) {
+      hitArea.addEventListener('click', (ev) => {
+        const p = clientToUser(ev.clientX, ev.clientY);
+        if (!inUniverse(p.x, p.y)) return;
+        cb(bitsAt(p.x, p.y), p.x, p.y);
+      });
+    },
+    bitsAt, inUniverse, clientToUser, representativePoint,
+    addPoint(x, y) {
+      const g = svgEl('g', { class: 'point-x-group' }, svg);
+      const c = svgEl('circle', { cx: x, cy: y, r: 9, class: 'point-x' }, g);
+      const t = svgEl('text', { x: x + 14, y: y - 10, class: 'point-x-label' }, g);
+      t.textContent = 'x';
+      return {
+        moveTo(nx, ny) {
+          c.setAttribute('cx', nx); c.setAttribute('cy', ny);
+          t.setAttribute('x', nx + 14); t.setAttribute('y', ny - 10);
+        },
+        enableDrag(onMove) {
+          c.style.cursor = 'grab';
+          let dragging = false;
+          const start = (ev) => { dragging = true; c.setPointerCapture?.(ev.pointerId); };
+          const move = (ev) => {
+            if (!dragging) return;
+            const p = clientToUser(ev.clientX, ev.clientY);
+            let nx = Math.min(Math.max(p.x, UNI.x + 2), UNI.x + UNI.w - 2);
+            let ny = Math.min(Math.max(p.y, UNI.y + 2), UNI.y + UNI.h - 2);
+            c.setAttribute('cx', nx); c.setAttribute('cy', ny);
+            t.setAttribute('x', nx + 14); t.setAttribute('y', ny - 10);
+            onMove(bitsAt(nx, ny), nx, ny);
+          };
+          const end = () => { dragging = false; };
+          c.addEventListener('pointerdown', start);
+          svg.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', end);
+        },
+      };
+    },
+  };
+}
+
+/* ---------------------------------------------------------------------
+   Truth-table rendering (shared by Logic Lab, Venn tab, Law Checker)
+   --------------------------------------------------------------------- */
+function renderTruthTable(container, n, columns, opts) {
+  opts = opts || {};
+  container.innerHTML = '';
+  const names = varNames(n, opts.varKind || 'logic');
+  const table = el('table', { class: 'truth' });
+  const thead = el('tr');
+  names.forEach((nm) => thead.appendChild(el('th', { text: nm })));
+  columns.forEach((col) => thead.appendChild(el('th', { html: col.label })));
+  table.appendChild(thead);
+
+  const rows = allRows(n);
+  rows.forEach((vals, idx) => {
+    const tr = el('tr');
+    if (opts.highlightRow !== undefined && opts.highlightRow === idx) tr.classList.add('current-row');
+    names.forEach((nm, i) => tr.appendChild(el('td', { text: vals[i] ? 'T' : 'F' })));
+    columns.forEach((col) => {
+      const v = !!col.fn(vals[0], vals[1], vals[2]);
+      tr.appendChild(el('td', { text: v ? 'T' : 'F', class: v ? 'is-true' : 'is-false' }));
+    });
+    if (opts.onRowClick) {
+      tr.classList.add('clickable');
+      tr.addEventListener('click', () => opts.onRowClick(vals));
+    }
+    table.appendChild(tr);
+  });
+  container.appendChild(table);
+}
+function bitsToVals(bits, n) {
+  const vals = [];
+  for (let i = 0; i < n; i++) vals.push(((bits >> i) & 1) === 1);
+  return vals;
+}
+function valsToBits(vals) {
+  let bits = 0;
+  vals.forEach((v, i) => { if (v) bits |= (1 << i); });
+  return bits;
+}
+function rowIndexOfVals(vals) { return valsToBits(vals.map((v) => !!v)); }
+
+/* =====================================================================
+   TAB 1: Logic Lab
+   ===================================================================== */
+const LogicLab = (() => {
+  const state = { p: false, q: false };
+  const LAMP_IDS = ['not_a', 'and', 'or', 'implies', 'iff', 'xor'];
+  function render() {
+    document.getElementById('logic-toggle-p').setAttribute('aria-pressed', String(state.p));
+    document.getElementById('logic-toggle-p').querySelector('.val').textContent = state.p ? 'True' : 'False';
+    document.getElementById('logic-toggle-q').setAttribute('aria-pressed', String(state.q));
+    document.getElementById('logic-toggle-q').querySelector('.val').textContent = state.q ? 'True' : 'False';
+
+    const lamps = document.getElementById('logic-lamps');
+    lamps.innerHTML = '';
+    LAMP_IDS.forEach((id) => {
+      const expr = catalogById(id);
+      const v = evalExpr(expr, [state.p, state.q, false]);
+      const lamp = el('div', { class: 'lamp' + (v ? ' lit' : '') }, [
+        el('div', { class: 'bulb', text: v ? 'TRUE' : 'FALSE' }),
+        el('div', { class: 'label', html: expr.logic }),
+        el('div', { class: 'state', text: v ? 'True' : 'False' }),
+      ]);
+      lamps.appendChild(lamp);
+    });
+
+    renderTruthTable(
+      document.getElementById('logic-truth-table'), 2,
+      LAMP_IDS.map((id) => ({ label: catalogById(id).logic, fn: catalogById(id).fn })),
+      {
+        varKind: 'logic',
+        highlightRow: rowIndexOfVals([state.p, state.q]),
+        onRowClick: (vals) => { state.p = vals[0]; state.q = vals[1]; render(); },
+      }
+    );
+  }
+  function wire() {
+    document.getElementById('logic-toggle-p').addEventListener('click', () => { state.p = !state.p; render(); });
+    document.getElementById('logic-toggle-q').addEventListener('click', () => { state.q = !state.q; render(); });
+    window.addEventListener('keydown', (ev) => {
+      if (!document.getElementById('tab-logic').classList.contains('active')) return;
+      if (ev.key.toLowerCase() === 'p') { state.p = !state.p; render(); }
+      if (ev.key.toLowerCase() === 'q') { state.q = !state.q; render(); }
+    });
+  }
+  return { init() { wire(); render(); }, render, state };
+})();
+
+/* =====================================================================
+   TAB 2: Venn Diagrams
+   ===================================================================== */
+const VennTab = (() => {
+  let n = 2;
+  let engine = null;
+  let manualMode = false;
+  let manualLit = new Set();
+  let currentExprId = 'and';
+
+  function populateExprSelect() {
+    const sel = document.getElementById('venn-expr');
+    sel.innerHTML = '';
+    catalogForArity(n).forEach((e) => {
+      const opt = el('option', { value: e.id, text: stripEntities(e.set) });
+      sel.appendChild(opt);
+    });
+    if (catalogById(currentExprId) && catalogById(currentExprId).arity <= n) sel.value = currentExprId;
+    else { currentExprId = sel.value; }
+  }
+  function stripEntities(html) {
+    const d = document.createElement('div');
+    d.innerHTML = html;
+    return d.textContent;
+  }
+
+  function rebuildEngine() {
+    const container = document.getElementById('venn-container');
+    container.innerHTML = '';
+    engine = makeVennEngine(n, 'venn' + n);
+    container.appendChild(engine.svg);
+    engine.onClick((bits) => {
+      if (manualMode) return; // manual click handled separately below
+      const vals = bitsToVals(bits, n);
+      const names = varNames(n, 'set');
+      const desc = names.map((nm, i) => (vals[i] ? 'x&isin;' + nm : 'x&notin;' + nm)).join(', ');
+      document.getElementById('venn-readout').innerHTML = 'You clicked a point where <b>' + desc + '</b>.';
+    });
+  }
+
+  function renderNonManual() {
+    const expr = catalogById(currentExprId);
+    engine.setLitByFn(expr.fn);
+    document.getElementById('venn-condition').innerHTML = membershipSentence(expr, n);
+    renderTruthTable(document.getElementById('venn-truth-table'), n, [{ label: stripEntities(expr.set), fn: expr.fn }], { varKind: 'set' });
+  }
+
+  function membershipSentence(expr, nn) {
+    // Build "x in <set>" iff "<logical formula in membership form>" using the logic-notation string.
+    const logicForm = expr.logic
+      .replace(/P/g, 'x&isin;A')
+      .replace(/Q/g, 'x&isin;B')
+      .replace(/R/g, 'x&isin;C');
+    return 'x &isin; ' + expr.set + '&ensp;&hArr;&ensp;' + logicForm;
+  }
+
+  function renderManual() {
+    engine.setLitByBitSet(manualLit);
+    const match = CATALOG.find((e) => e.arity <= n && setEq(bitSetForExpr(e, n), manualLit));
+    const ro = document.getElementById('venn-build-own-readout');
+    ro.style.display = 'block';
+    if (manualLit.size === 0) {
+      ro.textContent = 'Click a region to light it up.';
+    } else if (match) {
+      ro.innerHTML = 'That\'s exactly <b>' + stripEntities(match.set) + '</b>.';
+    } else {
+      ro.textContent = 'Custom combination — not one of the named expressions in the menu, but still a perfectly good set!';
+    }
+  }
+  function bitSetForExpr(expr, nn) {
+    const s = new Set();
+    for (let bits = 0; bits < (1 << nn); bits++) {
+      const vals = bitsToVals(bits, nn);
+      if (expr.fn(vals[0], vals[1], vals[2])) s.add(bits);
+    }
+    return s;
+  }
+  function setEq(a, b) {
+    if (a.size !== b.size) return false;
+    for (const x of a) if (!b.has(x)) return false;
+    return true;
+  }
+
+  function renderAll() {
+    if (manualMode) renderManual(); else renderNonManual();
+  }
+
+  function setManualMode(on) {
+    manualMode = on;
+    document.getElementById('venn-expr').disabled = on;
+    document.getElementById('venn-build-own-readout').style.display = on ? 'block' : 'none';
+    document.getElementById('venn-condition').style.display = on ? 'none' : 'block';
+    document.getElementById('venn-truth-table').style.display = on ? 'none' : 'block';
+    document.getElementById('venn-build-own-toggle').textContent = on ? 'Use a named expression' : 'Build your own';
+    manualLit = new Set();
+    rebuildEngine();
+    if (on) {
+      engine.setManualToggle((bits) => {
+        if (manualLit.has(bits)) manualLit.delete(bits); else manualLit.add(bits);
+        renderManual();
+      });
+    }
+    renderAll();
+  }
+
+  function wire() {
+    document.getElementById('venn-mode').addEventListener('change', (ev) => {
+      n = parseInt(ev.target.value, 10);
+      populateExprSelect();
+      rebuildEngine();
+      if (manualMode) setManualMode(true); else renderAll();
+    });
+    document.getElementById('venn-expr').addEventListener('change', (ev) => {
+      currentExprId = ev.target.value;
+      renderAll();
+    });
+    document.getElementById('venn-build-own-toggle').addEventListener('click', () => setManualMode(!manualMode));
+  }
+
+  return {
+    init() {
+      populateExprSelect();
+      rebuildEngine();
+      wire();
+      renderAll();
+    },
+  };
+})();
+
+/* =====================================================================
+   TAB 3: Law Checker
+   ===================================================================== */
+const LAWS = [
+  { id: 'comm_and', name: 'Commutative (AND)', arity: 2,
+    left: { label: 'P &and; Q', fn: (a,b) => a && b },
+    right: { label: 'Q &and; P', fn: (a,b) => b && a }, truth: true },
+  { id: 'comm_or', name: 'Commutative (OR)', arity: 2,
+    left: { label: 'P &or; Q', fn: (a,b) => a || b },
+    right: { label: 'Q &or; P', fn: (a,b) => b || a }, truth: true },
+  { id: 'assoc_and', name: 'Associative (AND)', arity: 3,
+    left: { label: '(P&and;Q)&and;R', fn: (a,b,c) => (a && b) && c },
+    right: { label: 'P&and;(Q&and;R)', fn: (a,b,c) => a && (b && c) }, truth: true },
+  { id: 'assoc_or', name: 'Associative (OR)', arity: 3,
+    left: { label: '(P&or;Q)&or;R', fn: (a,b,c) => (a || b) || c },
+    right: { label: 'P&or;(Q&or;R)', fn: (a,b,c) => a || (b || c) }, truth: true },
+  { id: 'distrib_and_or', name: 'Distributive (AND over OR)', arity: 3,
+    left: { label: 'P&and;(Q&or;R)', fn: (a,b,c) => a && (b || c) },
+    right: { label: '(P&and;Q)&or;(P&and;R)', fn: (a,b,c) => (a && b) || (a && c) }, truth: true },
+  { id: 'distrib_or_and', name: 'Distributive (OR over AND)', arity: 3,
+    left: { label: 'P&or;(Q&and;R)', fn: (a,b,c) => a || (b && c) },
+    right: { label: '(P&or;Q)&and;(P&or;R)', fn: (a,b,c) => (a || b) && (a || c) }, truth: true },
+  { id: 'absorb_and', name: 'Absorption (AND)', arity: 2,
+    left: { label: 'P&and;(P&or;Q)', fn: (a,b) => a && (a || b) },
+    right: { label: 'P', fn: (a) => a }, truth: true },
+  { id: 'absorb_or', name: 'Absorption (OR)', arity: 2,
+    left: { label: 'P&or;(P&and;Q)', fn: (a,b) => a || (a && b) },
+    right: { label: 'P', fn: (a) => a }, truth: true },
+  { id: 'double_neg', name: 'Double negation', arity: 1,
+    left: { label: '&not;&not;P', fn: (a) => !(!a) },
+    right: { label: 'P', fn: (a) => a }, truth: true },
+  { id: 'contradiction', name: 'Contradiction', arity: 1,
+    left: { label: 'P &and; &not;P', fn: (a) => a && !a },
+    right: { label: 'False', fn: () => false }, truth: true },
+  { id: 'excluded_middle', name: 'Excluded middle', arity: 1,
+    left: { label: 'P &or; &not;P', fn: (a) => a || !a },
+    right: { label: 'True', fn: () => true }, truth: true },
+  { id: 'demorgan_and', name: "De Morgan (&not; of AND)", arity: 2,
+    left: { label: '&not;(P&and;Q)', fn: (a,b) => !(a && b) },
+    right: { label: '&not;P &or; &not;Q', fn: (a,b) => (!a) || (!b) }, truth: true },
+  { id: 'demorgan_or', name: "De Morgan (&not; of OR)", arity: 2,
+    left: { label: '&not;(P&or;Q)', fn: (a,b) => !(a || b) },
+    right: { label: '&not;P &and; &not;Q', fn: (a,b) => (!a) && (!b) }, truth: true },
+  { id: 'implies_as_or', name: 'Implication as OR', arity: 2,
+    left: { label: 'P &rarr; Q', fn: (a,b) => (!a) || b },
+    right: { label: '&not;P &or; Q', fn: (a,b) => (!a) || b }, truth: true },
+  { id: 'contrapositive', name: 'Contrapositive', arity: 2,
+    left: { label: 'P &rarr; Q', fn: (a,b) => (!a) || b },
+    right: { label: '&not;Q &rarr; &not;P', fn: (a,b) => (!(!b)) || (!a) }, truth: true },
+  { id: 'iff_as_two_implications', name: 'Iff as two implications', arity: 2,
+    left: { label: 'P &harr; Q', fn: (a,b) => a === b },
+    right: { label: '(P&rarr;Q) &and; (Q&rarr;P)', fn: (a,b) => ((!a)||b) && ((!b)||a) }, truth: true },
+  { id: 'exportation', name: 'Exportation', arity: 3,
+    left: { label: '(P&and;Q) &rarr; R', fn: (a,b,c) => !(a && b) || c },
+    right: { label: 'P &rarr; (Q &rarr; R)', fn: (a,b,c) => (!a) || ((!b) || c) }, truth: true },
+  { id: 'symdiff_def1', name: 'P &oplus; Q = (P&or;Q) &and; &not;(P&and;Q)  (your proof, step 1)', arity: 2,
+    left: { label: '(P&or;Q) &and; &not;(P&and;Q)', fn: (a,b) => (a || b) && !(a && b) },
+    right: { label: 'P &oplus; Q', fn: (a,b) => a !== b }, truth: true },
+  { id: 'symdiff_def2', name: 'P &oplus; Q = (P&and;&not;Q) &or; (&not;P&and;Q)  (your proof, step 2)', arity: 2,
+    left: { label: 'P &oplus; Q', fn: (a,b) => a !== b },
+    right: { label: '(P&and;&not;Q) &or; (&not;P&and;Q)', fn: (a,b) => (a && !b) || ((!a) && b) }, truth: true },
+  { id: 'converse', name: 'Converse (FALSE in general!)', arity: 2,
+    left: { label: 'P &rarr; Q', fn: (a,b) => (!a) || b },
+    right: { label: 'Q &rarr; P', fn: (a,b) => (!b) || a }, truth: false },
+  { id: 'demorgan_wrong', name: "Mistaken De Morgan (FALSE!)", arity: 2,
+    left: { label: '&not;(P&and;Q)', fn: (a,b) => !(a && b) },
+    right: { label: '&not;P &and; &not;Q', fn: (a,b) => (!a) && (!b) }, truth: false },
+  { id: 'diff_not_comm', name: 'Set difference "commutes" (FALSE!)', arity: 2,
+    left: { label: 'P &and; &not;Q', fn: (a,b) => a && !b },
+    right: { label: '&not;P &and; Q', fn: (a,b) => (!a) && b }, truth: false },
+  { id: 'distrib_wrong', name: 'A mis-distributed law (FALSE!)', arity: 3,
+    left: { label: 'P &or; (Q &and; R)', fn: (a,b,c) => a || (b && c) },
+    right: { label: '(P &or; Q) &and; R', fn: (a,b,c) => (a || b) && c }, truth: false },
+];
+
+const LawChecker = (() => {
+  let currentLaw = LAWS[0];
+
+  function populateSelect() {
+    const sel = document.getElementById('law-select');
+    sel.innerHTML = '';
+    LAWS.forEach((law) => {
+      const opt = el('option', { value: law.id, text: stripEntities2(law.name) });
+      sel.appendChild(opt);
+    });
+    sel.value = currentLaw.id;
+  }
+  function stripEntities2(html) {
+    const d = document.createElement('div'); d.innerHTML = html; return d.textContent;
+  }
+
+  function findCounterexample(law) {
+    const rows = allRows(law.arity);
+    for (const vals of rows) {
+      const lv = !!law.left.fn(vals[0], vals[1], vals[2]);
+      const rv = !!law.right.fn(vals[0], vals[1], vals[2]);
+      if (lv !== rv) return vals;
+    }
+    return null;
+  }
+  function isEquivalent(law) { return findCounterexample(law) === null; }
+
+  function render() {
+    const law = currentLaw;
+    const counter = findCounterexample(law);
+    const equivalent = counter === null;
+
+    const verdict = document.getElementById('law-verdict');
+    verdict.innerHTML = '';
+    const pill = el('span', {
+      class: 'pill ' + (equivalent ? 'good' : 'bad'),
+      text: equivalent ? 'Equivalent — true for every assignment' : 'NOT equivalent',
+    });
+    verdict.appendChild(pill);
+    if (!equivalent) {
+      const names = varNames(law.arity, 'logic');
+      const desc = names.map((nm, i) => nm + '=' + (counter[i] ? 'T' : 'F')).join(', ');
+      verdict.appendChild(el('p', {
+        style: 'margin:0.5rem 0 0;',
+        html: 'Counterexample: when ' + desc + ', the left side is <b>' +
+          (!!law.left.fn(counter[0], counter[1], counter[2]) ? 'True' : 'False') + '</b> but the right side is <b>' +
+          (!!law.right.fn(counter[0], counter[1], counter[2]) ? 'True' : 'False') + '</b>.',
+      }));
+    }
+
+    const vennRow = document.getElementById('law-venn-row');
+    vennRow.innerHTML = '';
+    [['Left side', law.left], ['Right side', law.right]].forEach(([title, side]) => {
+      const container = el('div', { class: 'venn-wrap' });
+      const engine = makeVennEngine(law.arity, 'law' + law.id + title.replace(/\s/g, ''), { labels: ['P', 'Q', 'R'] });
+      engine.setLitByFn(side.fn);
+      container.appendChild(engine.svg);
+      const col = el('div', { class: 'law-side' }, [
+        el('h3', { html: title + ': ' + side.label }),
+        container,
+      ]);
+      vennRow.appendChild(col);
+      if (!equivalent) {
+        // flash the mismatched region
+        const bits = valsToBits(counter.slice(0, law.arity));
+        const regionEl = engine.svg.querySelector(`.region[data-bits="${bits}"]`);
+        if (regionEl) {
+          regionEl.style.outline = '3px solid var(--bad)';
+          regionEl.style.outlineOffset = '-3px';
+        }
+      }
+    });
+
+    renderTruthTable(
+      document.getElementById('law-truth-table'), law.arity,
+      [{ label: law.left.label, fn: law.left.fn }, { label: law.right.label, fn: law.right.fn }],
+      {
+        varKind: 'logic',
+        highlightRow: counter ? valsToBits(counter) : undefined,
+      }
+    );
+  }
+
+  function wire() {
+    document.getElementById('law-select').addEventListener('change', (ev) => {
+      currentLaw = LAWS.find((l) => l.id === ev.target.value);
+      render();
+    });
+  }
+
+  return {
+    init() { populateSelect(); wire(); render(); },
+    isEquivalent, findCounterexample, LAWS,
+  };
+})();
+
+/* =====================================================================
+   TAB 4: Logic <-> Sets link (draggable point x)
+   ===================================================================== */
+const LinkTab = (() => {
+  let n = 2;
+  let engine = null;
+  let point = null;
+  let bits = 0;
+  let currentExprId = 'and';
+
+  function populateExprSelect() {
+    const sel = document.getElementById('link-expr');
+    sel.innerHTML = '';
+    catalogForArity(n).forEach((e) => {
+      const opt = el('option', { value: e.id, text: stripEnt(e.set) + '   [' + stripEnt(e.logic) + ']' });
+      sel.appendChild(opt);
+    });
+    if (catalogById(currentExprId) && catalogById(currentExprId).arity <= n) sel.value = currentExprId;
+    else currentExprId = sel.value;
+  }
+  function stripEnt(html) { const d = document.createElement('div'); d.innerHTML = html; return d.textContent; }
+
+  function rebuild() {
+    const container = document.getElementById('link-container');
+    container.innerHTML = '';
+    engine = makeVennEngine(n, 'link' + n);
+    container.appendChild(engine.svg);
+    const start = engine.representativePoint(0);
+    bits = 0;
+    point = engine.addPoint(start.x, start.y);
+    point.enableDrag((newBits) => { bits = newBits; renderToggles(); renderLamps(); });
+    renderToggles();
+  }
+
+  function renderToggles() {
+    const wrap = document.getElementById('link-toggles');
+    wrap.innerHTML = '';
+    const names = varNames(n, 'set');
+    names.forEach((nm, i) => {
+      const pressed = ((bits >> i) & 1) === 1;
+      const btn = el('button', {
+        class: 'toggle', 'aria-pressed': String(pressed),
+      }, [
+        el('span', { class: 'dot' }),
+        el('span', { text: 'x &isin; ' + nm }),
+      ]);
+      btn.querySelector('span:last-child').innerHTML = 'x &isin; ' + nm;
+      btn.appendChild(el('span', { class: 'val', text: pressed ? 'True' : 'False' }));
+      btn.addEventListener('click', () => {
+        bits ^= (1 << i);
+        const p = engine.representativePoint(bits);
+        point.moveTo(p.x, p.y);
+        renderToggles();
+        renderLamps();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderLamps() {
+    const expr = catalogById(currentExprId);
+    const vals = bitsToVals(bits, n);
+    const v = !!expr.fn(vals[0], vals[1], vals[2]);
+    const lamps = document.getElementById('link-lamps');
+    lamps.innerHTML = '';
+    lamps.appendChild(el('div', { class: 'lamp' + (v ? ' lit' : '') }, [
+      el('div', { class: 'bulb', text: v ? 'TRUE' : 'FALSE' }),
+      el('div', { class: 'label', html: 'x &isin; ' + expr.set }),
+      el('div', { class: 'setlabel', html: expr.logic }),
+      el('div', { class: 'state', text: v ? 'True' : 'False' }),
+    ]));
+    engine.setLitByFn(expr.fn);
+    document.getElementById('link-explainer').innerHTML =
+      'The lamp is lit exactly when the diagram\'s point <b>x</b> sits in the glowing region. Drag the point ' +
+      'across a circle\'s boundary and watch the lamp flip the instant it crosses.';
+  }
+
+  function wire() {
+    document.getElementById('link-mode').addEventListener('change', (ev) => {
+      n = parseInt(ev.target.value, 10);
+      populateExprSelect();
+      rebuild();
+      renderLamps();
+    });
+    document.getElementById('link-expr').addEventListener('change', (ev) => {
+      currentExprId = ev.target.value;
+      renderLamps();
+    });
+  }
+
+  return {
+    init() {
+      populateExprSelect();
+      rebuild();
+      wire();
+      renderLamps();
+    },
+  };
+})();
+
+/* =====================================================================
+   TAB 5: Challenges
+   ===================================================================== */
+const Challenge = (() => {
+  let score = 0, streak = 0;
+  let current = null;
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function makePrompt() {
+    const kind = pick(['lightRegions', 'setToggles', 'spotLaw']);
+    if (kind === 'lightRegions') {
+      const n = pick([2, 3]);
+      const expr = pick(catalogForArity(n).filter((e) => e.id !== 'not_a' || n === 2));
+      return { kind, n, expr };
+    }
+    if (kind === 'setToggles') {
+      const n = 2;
+      const expr = pick(catalogForArity(n));
+      const target = pick([true, false]);
+      return { kind, n, expr, target };
+    }
+    // spotLaw
+    const law = pick(LAWS);
+    return { kind, law };
+  }
+
+  function renderPrompt() {
+    current = makePrompt();
+    const card = document.getElementById('challenge-card');
+    card.innerHTML = '';
+
+    if (current.kind === 'lightRegions') {
+      const expr = current.expr;
+      card.appendChild(el('p', { html: 'Light up exactly the regions for <b>' + expr.set + '</b>, then press Check.' }));
+      const vennWrap = el('div', { class: 'venn-wrap' });
+      card.appendChild(vennWrap);
+      const engine = makeVennEngine(current.n, 'chalRegions');
+      vennWrap.appendChild(engine.svg);
+      const chosen = new Set();
+      engine.setManualToggle((bits) => {
+        if (chosen.has(bits)) chosen.delete(bits); else chosen.add(bits);
+        engine.setLitByBitSet(chosen);
+      });
+      const feedback = el('p', { class: 'readout' });
+      const checkBtn = el('button', { class: 'btn primary', text: 'Check' });
+      checkBtn.addEventListener('click', () => {
+        const target = new Set();
+        for (let bits = 0; bits < (1 << current.n); bits++) {
+          const vals = bitsToVals(bits, current.n);
+          if (expr.fn(vals[0], vals[1], vals[2])) target.add(bits);
+        }
+        let ok = chosen.size === target.size;
+        if (ok) for (const b of chosen) if (!target.has(b)) ok = false;
+        feedback.innerHTML = ok ? '<span class="pill good">Correct!</span>' : '<span class="pill bad">Not quite — try again or press New challenge.</span>';
+        recordResult(ok);
+      });
+      card.appendChild(checkBtn);
+      card.appendChild(feedback);
+    }
+
+    if (current.kind === 'setToggles') {
+      const expr = current.expr;
+      card.appendChild(el('p', { html: 'Set <b>P</b> and <b>Q</b> so that <span class="mono">' + expr.logic +
+        '</span> is <b>' + (current.target ? 'True' : 'False') + '</b>.' }));
+      const togglesWrap = el('div', { class: 'toggles' });
+      const localState = { p: false, q: false };
+      ['p', 'q'].forEach((v) => {
+        const btn = el('button', { class: 'toggle', 'aria-pressed': 'false' }, [
+          el('span', { class: 'dot' }),
+          el('span', { text: v.toUpperCase() }),
+          el('span', { class: 'val', text: 'False' }),
+        ]);
+        btn.addEventListener('click', () => {
+          localState[v] = !localState[v];
+          btn.setAttribute('aria-pressed', String(localState[v]));
+          btn.querySelector('.val').textContent = localState[v] ? 'True' : 'False';
+        });
+        togglesWrap.appendChild(btn);
+      });
+      card.appendChild(togglesWrap);
+      const feedback = el('p', { class: 'readout' });
+      const checkBtn = el('button', { class: 'btn primary', text: 'Check' });
+      checkBtn.addEventListener('click', () => {
+        const v = !!expr.fn(localState.p, localState.q, false);
+        const ok = v === current.target;
+        feedback.innerHTML = ok ? '<span class="pill good">Correct!</span>' : '<span class="pill bad">Not quite — that gives ' + (v ? 'True' : 'False') + '.</span>';
+        recordResult(ok);
+      });
+      card.appendChild(checkBtn);
+      card.appendChild(feedback);
+    }
+
+    if (current.kind === 'spotLaw') {
+      const law = current.law;
+      card.appendChild(el('p', { html: 'Claim: <span class="mono">' + law.left.label + ' = ' + law.right.label + '</span>. Real law, or fake?' }));
+      const feedback = el('p', { class: 'readout' });
+      const btnReal = el('button', { class: 'btn', text: 'Real law' });
+      const btnFake = el('button', { class: 'btn', text: 'Fake law', style: 'margin-left:0.5rem;' });
+      function answer(guessReal) {
+        const ok = guessReal === law.truth;
+        feedback.innerHTML = ok
+          ? '<span class="pill good">Correct!</span> It really is ' + (law.truth ? 'a law.' : 'fake.')
+          : '<span class="pill bad">Not quite.</span> It is actually ' + (law.truth ? 'a real law.' : 'fake.');
+        recordResult(ok);
+      }
+      btnReal.addEventListener('click', () => answer(true));
+      btnFake.addEventListener('click', () => answer(false));
+      card.appendChild(btnReal);
+      card.appendChild(btnFake);
+      card.appendChild(feedback);
+    }
+  }
+
+  function recordResult(ok) {
+    if (ok) { score += 1; streak += 1; } else { streak = 0; }
+    document.getElementById('challenge-score').textContent = String(score);
+    document.getElementById('challenge-streak').textContent = String(streak);
+  }
+
+  function wire() {
+    document.getElementById('challenge-new').addEventListener('click', renderPrompt);
+  }
+
+  return { init() { wire(); renderPrompt(); } };
+})();
+
+/* =====================================================================
+   Tabs
+   ===================================================================== */
+function initTabs() {
+  const buttons = Array.from(document.querySelectorAll('nav.tabs button'));
+  function activate(name) {
+    buttons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    document.querySelectorAll('main .panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  }
+  buttons.forEach((b) => b.addEventListener('click', () => activate(b.dataset.tab)));
+  const initial = (location.hash || '').replace('#', '');
+  if (['logic', 'venn', 'laws', 'link', 'challenge'].includes(initial)) activate(initial);
+}
+
+/* =====================================================================
+   Self-test (run with ?selftest in the URL)
+   ===================================================================== */
+function runSelfTest() {
+  const lines = [];
+  let pass = 0, fail = 0;
+  function check(name, cond) {
+    if (cond) { pass++; lines.push('PASS: ' + name); }
+    else { fail++; lines.push('FAIL: ' + name); }
+  }
+
+  // 1. De Morgan sanity via catalog (nand/nor vs and/or+not)
+  for (let bits = 0; bits < 4; bits++) {
+    const [a, b] = bitsToVals(bits, 2);
+    check('De Morgan nand bits=' + bits, catalogById('nand').fn(a,b) === !(catalogById('and').fn(a,b)));
+    check('De Morgan nor bits=' + bits, catalogById('nor').fn(a,b) === !(catalogById('or').fn(a,b)));
+  }
+
+  // 2. Every law marked truth:true is equivalent on all rows; truth:false has a counterexample.
+  LAWS.forEach((law) => {
+    const rows = allRows(law.arity);
+    let allMatch = true, anyMismatch = false;
+    rows.forEach((vals) => {
+      const lv = !!law.left.fn(vals[0], vals[1], vals[2]);
+      const rv = !!law.right.fn(vals[0], vals[1], vals[2]);
+      if (lv !== rv) { allMatch = false; anyMismatch = true; }
+    });
+    if (law.truth) check('law equivalent: ' + law.id, allMatch);
+    else check('law has counterexample: ' + law.id, anyMismatch);
+  });
+
+  // 3. Venn engine bits-at-point matches expected regions at circle centers.
+  const eng2 = makeVennEngine(2, 'selftest2');
+  check('2-set center of A is bits=1', eng2.bitsAt(eng2.circles[0].cx, eng2.circles[0].cy) === 1);
+  check('2-set center of B is bits=2', eng2.bitsAt(eng2.circles[1].cx, eng2.circles[1].cy) === 2);
+  check('2-set outside everything is bits=0', eng2.bitsAt(eng2.UNI.x + 2, eng2.UNI.y + 2) === 0);
+
+  const eng3 = makeVennEngine(3, 'selftest3');
+  check('3-set center of A is bits has bit0', (eng3.bitsAt(eng3.circles[0].cx, eng3.circles[0].cy) & 1) === 1);
+  check('3-set center of C is bits has bit2', (eng3.bitsAt(eng3.circles[2].cx, eng3.circles[2].cy) & 4) === 4);
+
+  // 4. representativePoint round-trips: the point it returns really is in that region.
+  for (let bits = 0; bits < 8; bits++) {
+    const p = eng3.representativePoint(bits);
+    check('representativePoint bits=' + bits + ' round-trips', eng3.bitsAt(p.x, p.y) === bits);
+  }
+
+  // 5. Catalog internal consistency: distributive pairs agree on all rows (already true laws,
+  //    but double-check directly against the catalog entries used in the Venn menu).
+  const distPairs = [['dist_and_or', 'dist_and_or_rhs'], ['dist_or_and', 'dist_or_and_rhs']];
+  distPairs.forEach(([lid, rid]) => {
+    const l = catalogById(lid), r = catalogById(rid);
+    let ok = true;
+    allRows(3).forEach((v) => { if (!!l.fn(v[0],v[1],v[2]) !== !!r.fn(v[0],v[1],v[2])) ok = false; });
+    check('catalog distributive pair matches: ' + lid, ok);
+  });
+
+  // 6. Region DOM count matches 2^n for both engine sizes.
+  check('2-set engine has 4 region elements', eng2.svg.querySelectorAll('.region').length === 4);
+  check('3-set engine has 8 region elements', eng3.svg.querySelectorAll('.region').length === 8);
+
+  const summary = `${pass} passed, ${fail} failed`;
+  lines.push('---');
+  lines.push(summary);
+  const out = document.getElementById('selftest-output');
+  out.hidden = false;
+  out.textContent = lines.join('\n');
+  document.body.setAttribute('data-selftest-status', fail === 0 ? 'pass' : 'fail');
+  document.body.setAttribute('data-selftest-summary', summary);
+}
+
+/* =====================================================================
+   Boot
+   ===================================================================== */
+document.addEventListener('DOMContentLoaded', () => {
+  initTabs();
+  LogicLab.init();
+  VennTab.init();
+  LawChecker.init();
+  LinkTab.init();
+  Challenge.init();
+  if (location.search.includes('selftest')) runSelfTest();
+});
+</script>
+</body>
+</html>
