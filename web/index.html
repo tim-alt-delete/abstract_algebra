@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abstract Algebra Playgrounds</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f3ee; --panel: #ffffff; --text: #1d1b16; --muted: #6b675f; --border: #d9d4c8;
+    --accent: #8a5a2b; --accent-soft: #f0e1cc; --code-bg: #efece3;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b; --panel: #212227; --text: #ece9e2; --muted: #a3a097; --border: #3a3b40;
+      --accent: #e2a84f; --accent-soft: #3a2f1d; --code-bg: #2a2b31;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { margin: 0 0 0.2rem; font-size: 1.6rem; }
+  p.subtitle { margin: 0 0 1.5rem; color: var(--muted); font-size: 0.95rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem; }
+  a.card {
+    display: block; text-decoration: none; color: inherit; background: var(--panel);
+    border: 2px solid var(--border); border-radius: 12px; padding: 1.1rem; box-shadow: var(--shadow);
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+  a.card h2 { margin: 0 0 0.2rem; font-size: 1.1rem; }
+  a.card .tag { font-size: 0.78rem; font-weight: 700; color: var(--accent); margin-bottom: 0.5rem; }
+  a.card p { margin: 0 0 0.6rem; font-size: 0.9rem; color: var(--muted); }
+  ul.tabs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  ul.tabs li { font-size: 0.75rem; font-weight: 600; background: var(--code-bg); border-radius: 999px; padding: 0.15rem 0.55rem; }
+  footer { margin-top: 2rem; color: var(--muted); font-size: 0.85rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.05rem 0.3rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Abstract Algebra Playgrounds</h1>
+  <p class="subtitle">Interactive companions to Judson's <em>Abstract Algebra</em> and the Lean exercises in this
+    repository. Each one is a single self-contained HTML file: no build step, no dependencies, works offline.</p>
+
+  <div class="cards">
+    <a class="card" href="logic-playground.html">
+      <h2>Logic &amp; Sets</h2>
+      <div class="tag">Ch. 1, &sect;1.1&ndash;1.2</div>
+      <p>Toggle P and Q, light up Venn regions, and test set laws against truth tables. It shows that logic and
+        set operations are the same thing.</p>
+      <ul class="tabs"><li>Logic Lab</li><li>Venn Diagrams</li><li>Law Checker</li><li>Logic &harr; Sets</li><li>Challenges</li></ul>
+    </a>
+    <a class="card" href="relations-playground.html">
+      <h2>Relations &amp; Mappings</h2>
+      <div class="tag">Ch. 1, &sect;1.2.2&ndash;1.2.3</div>
+      <p>Draw arrows between dots to build relations and functions. Injective/surjective, composition, inverses
+        and equivalence classes are checked live.</p>
+      <ul class="tabs"><li>Cartesian Product</li><li>Relations vs Functions</li><li>Inj / Surj / Bij</li><li>Composition</li><li>Inverses</li><li>Equivalence Relations</li><li>Quiz</li></ul>
+    </a>
+    <a class="card" href="combinatorics-playground.html">
+      <h2>Combinatorics</h2>
+      <div class="tag">Ch. 1 foundations &middot; previews of Ch. 5 &amp; 14</div>
+      <p>Lists every subset, function, partition, permutation and necklace, counts the list, and checks the count
+        against the formula. Use it to build intuition for counting arguments in algebra.</p>
+      <ul class="tabs"><li>Selections</li><li>Subsets &amp; Pascal</li><li>Counting Functions</li><li>Partitions</li><li>Permutations</li><li>Inclusion&ndash;Exclusion</li><li>Orbits &amp; Burnside</li><li>Quiz</li></ul>
+    </a>
+  </div>
+
+  <footer>
+    <p>Each playground runs its internal self-checks when opened with <code>?selftest</code> in the URL. You can
+      link to a specific tab with a hash, e.g. <code>combinatorics-playground.html#burnside</code>.</p>
+  </footer>
+</main>
+</body>
+</html>
