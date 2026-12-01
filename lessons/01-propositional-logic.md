@@ -30,10 +30,12 @@ A **proposition** is a statement that is either true or false.
 
 - "7 is prime": a proposition (true)
 - "2 + 2 = 5": a proposition (false)
-- "x > 3": **not yet** a proposition, because its truth depends on x. This is
-  the free-variable point from earlier. Lesson 2 handles it. A **predicate**
-  is an expression like this one, with a free variable still waiting for a
-  value.
+- "x > 3": **not yet** a proposition, because its truth depends on x. x is a
+  **free variable**: a placeholder with no value assigned yet. An
+  expression like this, built from a proposition-shaped pattern but with a
+  free variable in it, is called a **predicate**. Turning predicates into
+  propositions, with "for all x" or "there exists x", is the subject of
+  [Lesson 2](./02-predicates-and-quantifiers.md).
 
 For now we use letters P, Q, R for propositions and combine them with
 **connectives**:
@@ -134,8 +136,8 @@ A few more points to notice:
 - **The proof of a statement follows the shape of the statement.** To prove
   an "→", you assume. To prove an "∧", you split into two parts. Look at the
   main connective of your goal (§1.3), and the table tells you how to start.
-  The `A ⊆ B ↔ A ∩ B = A` proof followed this pattern: "iff" became two
-  directions, "→" became "suppose…".
+  Worked example 2 (§1.10) follows this pattern throughout: the main → gets
+  "assume", its ∧ consequent gets split into two halves.
 - **Using ∨ is harder than using ∧.** From P ∨ Q you don't know *which* one
   holds, so you must handle both cases.
 - **¬P is "P leads to a contradiction".** That's why proving a "not" starts
@@ -345,7 +347,12 @@ applied to membership:
 | x ∈ A ∩ B | | x ∈ A **∧** x ∈ B |
 | x ∈ A ∪ B | | x ∈ A **∨** x ∈ B |
 | x ∈ Aᶜ | | **¬**(x ∈ A) |
-| A ⊆ B | | for all x, x ∈ A **→** x ∈ B |
+| A ⊆ B | | **for all x**, x ∈ A **→** x ∈ B |
+
+"For all x" is a **quantifier** — a word that turns a statement with a free
+variable (§1.2) into an actual proposition. This lesson only previews it;
+[Lesson 2](./02-predicates-and-quantifiers.md) covers quantifiers properly,
+including exactly why `∀` pairs with `→` here instead of `∧`.
 
 Once you know these rules well, most set theory proofs come down to
 "unpack the definitions, then apply the rules." Worked example 2 (§1.10) is
@@ -353,6 +360,8 @@ exactly the logic behind a set fact: read P, Q, R as "x ∈ A", "x ∈ B",
 "x ∈ C" and put "for every x" in front, and the claim becomes
 
 > If A ⊆ B and A ⊆ C, then A ⊆ B ∩ C.
+
+(Lesson 2 §2.10 proves this version in full, quantifiers and all.)
 
 ---
 
