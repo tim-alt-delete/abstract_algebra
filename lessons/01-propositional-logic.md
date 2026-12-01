@@ -1,5 +1,11 @@
 # Lesson 1: What a proof is, and the rules of logic
 
+> **Try it interactively:** [`web/proof-playground.html`](../web/proof-playground.html)
+> checks proofs written in this lesson's table format line by line. It also
+> shows the main connective of any statement, finds counterexample rows for
+> invalid arguments, and loads the worked examples, exercises, and drills
+> below. Open the file in a browser.
+
 ## 1.1 What counts as a proof
 
 A **proof** is a list of statements. **Each line must be one of these:**
@@ -121,9 +127,9 @@ statement of this form:
 | **P ∧ Q** | Prove P. Prove Q. | ∧-intro | 2 lines |
 | **P → Q** | **Assume P**, then derive Q. | →-intro | the whole sub-proof (a range) |
 | **P ∨ Q** | Prove P. **Or** prove Q. | ∨-intro | 1 line |
-| **¬P** | **Assume P**, then derive a contradiction. | ¬-intro | a sub-proof ending in contradiction |
+| **¬P** | **Assume P**, then derive ⊥ (a contradiction). | ¬-intro | a sub-proof ending in ⊥ |
 | **P ↔ Q** | Prove P → Q. Prove Q → P. | ↔-intro | 2 lines (the two →'s) |
-| **Contradiction** | Derive some R and ¬R. | — | 2 lines |
+| **⊥ (contradiction)** | Derive some R and ¬R. That's ¬-use in the next table. | — | — |
 
 **To use each connective (elim rules)** — what you may conclude once you
 already have it:
@@ -133,9 +139,15 @@ already have it:
 | **P ∧ Q** | Conclude P. Or conclude Q. | ∧-use (∧-elim) | 1 line |
 | **P → Q** | From P → Q **and** P, conclude Q. | **Modus ponens** (→-use) | 2 lines |
 | **P ∨ Q** | **Cases:** if P lets you derive R, and Q lets you derive R, then from P ∨ Q conclude R. | ∨-use (cases) | the disjunction plus 2 sub-proofs |
-| **¬P** | From P and ¬P, you have a contradiction. | ¬-use | 2 lines |
+| **¬P** | From P and ¬P, conclude ⊥. | ¬-use | 2 lines |
 | **P ↔ Q** | From P ↔ Q and P, conclude Q (and the other way). | ↔-use | 2 lines |
-| **Contradiction** | From a contradiction, conclude anything. | ex falso | 2 lines |
+| **⊥ (contradiction)** | From ⊥, conclude anything. | ex falso | 1 line (the ⊥) |
+
+**Writing a contradiction.** A contradiction gets its own line in a proof,
+written **⊥** (read "bottom"): a statement that is always false. ¬-use is how
+you get a ⊥ line, and the two rules that consume one are ¬-intro (a box that
+ends in ⊥ proves the negation of its assumption) and ex falso (from ⊥,
+anything follows).
 
 Memorize the pattern, not just the table: **every connective has exactly one
 intro rule (builds it) and one use rule (takes it apart)**, and they are

@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof Playground</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --text: #1d1b16;
+    --muted: #6b675f;
+    --border: #d9d4c8;
+    --accent: #8a5a2b;
+    --accent-soft: #f0e1cc;
+    --good: #3d7a3d;
+    --bad: #a8402f;
+    --code-bg: #efece3;
+    --bar: #c9a77c;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181b;
+      --panel: #212227;
+      --text: #ece9e2;
+      --muted: #a3a097;
+      --border: #3a3b40;
+      --accent: #e2a84f;
+      --accent-soft: #3a2f1d;
+      --good: #6fbf6f;
+      --bad: #e0776a;
+      --code-bg: #2a2b31;
+      --bar: #8c6a3c;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  body { padding-bottom: 3rem; }
+  a { color: var(--accent); }
+  header.app-header { padding: 1.25rem 1rem 0.5rem; max-width: 1100px; margin: 0 auto; }
+  header.app-header h1 { margin: 0 0 0.15rem; font-size: 1.5rem; }
+  header.app-header p.subtitle { margin: 0 0 1rem; color: var(--muted); font-size: 0.95rem; }
+  nav.tabs {
+    max-width: 1100px; margin: 0 auto; padding: 0 1rem;
+    display: flex; gap: 0.4rem; flex-wrap: wrap; border-bottom: 1px solid var(--border);
+  }
+  nav.tabs button {
+    appearance: none; border: 1px solid transparent; border-bottom: none; background: transparent;
+    color: var(--muted); padding: 0.55rem 0.9rem; border-radius: 8px 8px 0 0;
+    font-size: 0.95rem; cursor: pointer; font-weight: 600;
+  }
+  nav.tabs button[aria-selected="true"] {
+    background: var(--panel); color: var(--text); border-color: var(--border); box-shadow: var(--shadow);
+  }
+  nav.tabs button:hover { color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+  .panel {
+    display: none; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 0 10px 10px 10px; padding: 1.25rem; box-shadow: var(--shadow);
+  }
+  .panel.active { display: block; }
+  .panel h2 { margin-top: 0; font-size: 1.15rem; }
+  .panel p.help { color: var(--muted); font-size: 0.92rem; margin-top: -0.25rem; }
+  .card {
+    border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem;
+    margin: 0.75rem 0; background: var(--bg);
+  }
+  .card h3 { margin: 0 0 0.5rem; font-size: 0.95rem; }
+  .muted { color: var(--muted); }
+  select, input[type="text"] {
+    font-size: 0.95rem; padding: 0.35rem 0.5rem; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  }
+  input.formula { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  button.btn {
+    appearance: none; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    padding: 0.4rem 0.8rem; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+  }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.btn:hover { filter: brightness(1.05); }
+  button.btn.small { padding: 0.2rem 0.45rem; font-size: 0.8rem; }
+  .pill { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+  .pill.good { background: color-mix(in srgb, var(--good) 20%, transparent); color: var(--good); }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 20%, transparent); color: var(--bad); }
+  .pill.neutral { background: var(--code-bg); color: var(--muted); }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { background: var(--code-bg); padding: 0.05rem 0.3rem; border-radius: 4px; }
+
+  /* ---------- Proof checker ---------- */
+  .goal-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.6rem; }
+  .goal-row label { font-weight: 700; display: flex; gap: 0.5rem; align-items: center; flex: 1 1 420px; }
+  .goal-row input { flex: 1; }
+  .symbar { display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.8rem; }
+  .symbar button { min-width: 2.2rem; font-size: 1rem; }
+  .symbar .muted { font-size: 0.8rem; margin-left: 0.5rem; }
+  .proof-layout { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+  .proof-main { flex: 1 1 640px; min-width: 0; }
+  .proof-side { flex: 0 1 300px; min-width: 240px; }
+  .proof-side .card { margin-top: 0; }
+  .pline, .proof-head {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) 10.5rem 7rem auto 1.6rem;
+    gap: 0.35rem; align-items: center;
+  }
+  .proof-head { font-size: 0.78rem; font-weight: 700; color: var(--muted); padding: 0 0 0.25rem; }
+  .pline { padding: 0.25rem 0; border-top: 1px solid var(--border); }
+  .pline .num { font-weight: 700; text-align: right; color: var(--muted); }
+  .stmt-cell { display: flex; align-items: stretch; min-width: 0; }
+  .stmt-cell .bar { width: 0.85rem; flex: 0 0 0.85rem; border-left: 3px solid var(--bar); }
+  .stmt-cell input { flex: 1; min-width: 0; }
+  .pline.assume .stmt-cell input { border-bottom: 3px solid var(--bar); }
+  .pline select, .pline input.cites { width: 100%; }
+  .ctrls { display: flex; gap: 0.15rem; }
+  .ctrls button { padding: 0.15rem 0.35rem; font-size: 0.8rem; }
+  .mark { font-weight: 800; text-align: center; }
+  .mark.ok { color: var(--good); }
+  .mark.no { color: var(--bad); }
+  .pmsg { grid-column: 2 / -1; font-size: 0.85rem; color: var(--bad); }
+  .pmsg:empty { display: none; }
+  .pnote { grid-column: 2 / -1; font-size: 0.8rem; color: var(--muted); font-style: italic; }
+  .pnote:empty { display: none; }
+  .proof-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+  #hint-box ul { margin: 0; padding-left: 1.1rem; }
+  #hint-box li { margin: 0.25rem 0; }
+  #export-text { width: 100%; min-height: 10rem; font-family: ui-monospace, monospace; font-size: 0.85rem;
+    background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; }
+  .owe-level { margin: 0.2rem 0 0.45rem; font-size: 0.9rem; }
+  .owe-level .how { display: block; font-size: 0.78rem; color: var(--muted); }
+  .owe-level .got { color: var(--good); font-weight: 700; font-size: 0.8rem; }
+  .have-item { font-size: 0.9rem; margin: 0.15rem 0; }
+  .have-item .n { display: inline-block; min-width: 1.6rem; color: var(--muted); font-weight: 700; }
+  .have-item.bad { color: var(--bad); }
+
+  /* ---------- Main connective ---------- */
+  .result-grid { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 0.9rem; font-size: 0.95rem; }
+  .result-grid dt { font-weight: 700; color: var(--muted); }
+  .result-grid dd { margin: 0; }
+  ul.tree, ul.tree ul { list-style: none; margin: 0; padding-left: 1.2rem; border-left: 2px solid var(--border); }
+  ul.tree { border-left: none; padding-left: 0; }
+  ul.tree li { margin: 0.2rem 0; }
+  ul.tree .op { display: inline-block; min-width: 1.4rem; font-weight: 800; color: var(--accent); }
+  ul.tree .main-op { background: var(--accent-soft); border-radius: 4px; padding: 0 0.25rem; }
+
+  /* ---------- Truth tables ---------- */
+  table.truth { border-collapse: collapse; font-size: 0.9rem; margin-top: 0.5rem; }
+  table.truth th, table.truth td { border: 1px solid var(--border); padding: 0.3rem 0.55rem; text-align: center; }
+  table.truth th { background: var(--code-bg); font-family: ui-monospace, monospace; font-weight: 600; }
+  table.truth td.t { color: var(--good); font-weight: 700; }
+  table.truth td.f { color: var(--muted); }
+  table.truth tr.counter td { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+  table.truth th.sep, table.truth td.sep { border-left: 3px solid var(--text); }
+  .verdict { font-size: 1rem; font-weight: 700; margin: 0.6rem 0; }
+  .verdict.good { color: var(--good); }
+  .verdict.bad { color: var(--bad); }
+  .inline-inputs { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .inline-inputs input { flex: 1 1 220px; }
+
+  /* ---------- Examples ---------- */
+  .ex-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.75rem; }
+  .ex-grid .card { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  .ex-grid .tag { font-size: 0.75rem; font-weight: 700; color: var(--accent); }
+  .ex-grid .claim { font-family: ui-monospace, monospace; font-size: 0.9rem; }
+  .ex-grid p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+  .ex-grid .btns { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: auto; }
+
+  footer.app-footer { max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; color: var(--muted); font-size: 0.85rem; }
+  #selftest-output { white-space: pre-wrap; font-size: 0.85rem; background: var(--code-bg); padding: 1rem; border-radius: 8px; max-width: 1100px; margin: 1rem auto; }
+  .hidden { display: none !important; }
+  @media (max-width: 700px) {
+    .pline, .proof-head { grid-template-columns: 1.6rem minmax(0, 1fr) 8rem; }
+    .pline .cites, .pline .ctrls, .pline .mark { grid-column: auto; }
+    .proof-head span:nth-child(n+4) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>Proof Playground</h1>
+  <p class="subtitle">A companion to <a href="../lessons/01-propositional-logic.md">Lesson 1</a>. Write proofs
+    one line at a time: a statement, the rule that justifies it, and the lines it cites. Each line is checked
+    against the rules in &sect;1.4.</p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Playground sections">
+  <button role="tab" id="tabbtn-checker" aria-controls="tab-checker" aria-selected="true" data-tab="checker">Proof Checker</button>
+  <button role="tab" id="tabbtn-connective" aria-controls="tab-connective" aria-selected="false" data-tab="connective">Main Connective</button>
+  <button role="tab" id="tabbtn-valid" aria-controls="tab-valid" aria-selected="false" data-tab="valid">Valid or Not?</button>
+  <button role="tab" id="tabbtn-examples" aria-controls="tab-examples" aria-selected="false" data-tab="examples">Examples &amp; Exercises</button>
+</nav>
+
+<main>
+
+  <!-- ===================== TAB: PROOF CHECKER ===================== -->
+  <section id="tab-checker" class="panel active" role="tabpanel" aria-labelledby="tabbtn-checker">
+    <h2>Proof Checker</h2>
+    <p class="help">Each row matches a row of the lesson tables: <b>Statement</b>, <b>Rule</b>, and the line numbers
+      it <b>cites</b> (e.g. <code>2, 3</code> or <code>1, 2&ndash;3, 4&ndash;5</code>). An <b>Assumption</b> opens a box
+      one level deeper. &rarr;-intro, &not;-intro and &or;-use close boxes. The level is set for you when you pick a rule,
+      and you can change it with <b>&#8676;</b> / <b>&#8677;</b>. For example, use &#8676; to start case 2 beside
+      case 1 instead of inside it. Each vertical bar is one open box. Unlike the lesson tables, the outermost box gets a bar too.</p>
+
+    <div class="goal-row">
+      <label>Goal <input type="text" id="goal" class="formula" placeholder="e.g. (P ∨ Q) → (Q ∨ P)" autocomplete="off" spellcheck="false"></label>
+      <span id="proof-status" class="pill neutral">Enter a goal</span>
+    </div>
+
+    <div class="symbar" id="symbar">
+      <button class="btn small" data-sym="∧" title="and (type &amp;)">∧</button>
+      <button class="btn small" data-sym="∨" title="or (type |)">∨</button>
+      <button class="btn small" data-sym="¬" title="not (type ~)">¬</button>
+      <button class="btn small" data-sym="→" title="implies (type ->)">→</button>
+      <button class="btn small" data-sym="↔" title="iff (type &lt;->)">↔</button>
+      <button class="btn small" data-sym="⊥" title="contradiction (type _|_)">⊥</button>
+      <button class="btn small" data-sym="(">(</button>
+      <button class="btn small" data-sym=")">)</button>
+      <span class="muted">or type <code>&amp;</code> <code>|</code> <code>~</code> <code>-&gt;</code> <code>&lt;-&gt;</code> <code>_|_</code></span>
+    </div>
+
+    <div class="proof-layout">
+      <div class="proof-main">
+        <div class="proof-head"><span>#</span><span>Statement</span><span>Rule</span><span>Cites</span><span></span><span></span></div>
+        <div id="lines"></div>
+        <div class="proof-actions">
+          <button class="btn primary" id="btn-add">+ Add line</button>
+          <button class="btn hidden" id="btn-reveal">Reveal next line</button>
+          <button class="btn" id="btn-hint">Hint</button>
+          <button class="btn" id="btn-export">Export as markdown</button>
+          <button class="btn" id="btn-clear" style="margin-left:auto;">Clear</button>
+        </div>
+        <div id="hint-box" class="card hidden"></div>
+        <div id="export-box" class="card hidden">
+          <h3>Markdown (same format as the lessons. Paste it into chat or a lesson file.)</h3>
+          <textarea id="export-text" readonly></textarea>
+          <div style="margin-top:0.4rem;"><button class="btn small" id="btn-copy">Copy</button> <span id="copy-msg" class="muted"></span></div>
+        </div>
+      </div>
+      <aside class="proof-side">
+        <div class="card"><h3>Owe <span class="muted">(&sect;1.5)</span></h3><div id="owe"></div></div>
+        <div class="card"><h3>Have <span class="muted">(usable at the next line)</span></h3><div id="have"></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: MAIN CONNECTIVE ===================== -->
+  <section id="tab-connective" class="panel" role="tabpanel" aria-labelledby="tabbtn-connective">
+    <h2>Main Connective</h2>
+    <p class="help">Type a statement to see how &sect;1.3's precedence groups it: fully parenthesized, as a tree,
+      and with its main connective. The main connective tells you which intro rule starts the proof.</p>
+    <div class="inline-inputs">
+      <input type="text" id="mc-input" class="formula" placeholder="e.g. P ∧ Q → R ∨ S" autocomplete="off" spellcheck="false">
+      <select id="mc-preset"><option value="">Presets…</option></select>
+    </div>
+    <div id="mc-out" class="card"></div>
+  </section>
+
+  <!-- ===================== TAB: VALID OR NOT ===================== -->
+  <section id="tab-valid" class="panel" role="tabpanel" aria-labelledby="tabbtn-valid">
+    <h2>Valid or Not?</h2>
+    <p class="help">An argument is <b>invalid</b> if some row makes every premise true and the conclusion false
+      (&sect;1.8). Those rows are highlighted. Leave the premises empty to test whether a single statement is
+      always true.</p>
+    <div class="inline-inputs">
+      <input type="text" id="vn-premises" class="formula" placeholder="premises, comma-separated: P → Q, Q" autocomplete="off" spellcheck="false">
+      <span class="mono" style="font-size:1.2rem;">⊢</span>
+      <input type="text" id="vn-concl" class="formula" placeholder="conclusion: P" autocomplete="off" spellcheck="false">
+      <select id="vn-preset"><option value="">Presets…</option></select>
+    </div>
+    <div id="vn-out"></div>
+  </section>
+
+  <!-- ===================== TAB: EXAMPLES ===================== -->
+  <section id="tab-examples" class="panel" role="tabpanel" aria-labelledby="tabbtn-examples">
+    <h2>Examples &amp; Exercises</h2>
+    <p class="help">Load any of these into the Proof Checker. Worked examples can be loaded finished, or stepped
+      through one line at a time. Exercises load with only the goal filled in. Drills load the lesson's broken or
+      blank justifications for you to fix.</p>
+    <div id="example-list" class="ex-grid"></div>
+  </section>
+
+</main>
+
+<footer class="app-footer">
+  <p>Proofs are saved in your browser automatically. Open with <code>?selftest</code> in the URL to run the internal
+    self-checks. You can link to a tab with a hash, e.g. <code>proof-playground.html#valid</code>.</p>
+</footer>
+<pre id="selftest-output" hidden></pre>
+
+<script>
+'use strict';
+/* =====================================================================
+   Proof Playground — core logic (no DOM in this section).
+   Formulas are plain objects:
+     {t:'var', n:'P'}  {t:'bot'}  {t:'not', a}
+     {t:'and'|'or'|'imp'|'iff', a, b}
+   ===================================================================== */
+
+const SYM = { and: '∧', or: '∨', not: '¬', imp: '→', iff: '↔', bot: '⊥' };
+const CONN_NAME = { and: '∧', or: '∨', not: '¬', imp: '→', iff: '↔', bot: '⊥ (a contradiction)', var: 'none (it is a single letter)' };
+
+const V = (n) => ({ t: 'var', n });
+const Bot = { t: 'bot' };
+const Not = (a) => ({ t: 'not', a });
+const And = (a, b) => ({ t: 'and', a, b });
+const Or = (a, b) => ({ t: 'or', a, b });
+const Imp = (a, b) => ({ t: 'imp', a, b });
+const Iff = (a, b) => ({ t: 'iff', a, b });
+const isBin = (f) => f && (f.t === 'and' || f.t === 'or' || f.t === 'imp' || f.t === 'iff');
+
+/* ---------- ASCII shortcuts → symbols ---------- */
+function normalizeAscii(s) {
+  return String(s)
+    .replace(/<->|<=>/g, '↔')
+    .replace(/->|=>/g, '→')
+    .replace(/_\|_/g, '⊥')
+    .replace(/\/\\/g, '∧')
+    .replace(/\\\//g, '∨')
+    .replace(/&/g, '∧')
+    .replace(/\|/g, '∨')
+    .replace(/_∨_/g, '⊥')
+    .replace(/[~!]/g, '¬');
+}
+
+/* ---------- Parser (§1.3 precedence: ¬ > ∧ > ∨ > → > ↔, → groups right) ---------- */
+class ParseError extends Error {}
+
+function tokenize(src) {
+  const s = normalizeAscii(src);
+  const toks = [];
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if ('∧∨¬→↔⊥()'.includes(c)) { toks.push({ t: c }); i++; continue; }
+    if (/[A-Z]/.test(c)) {
+      if (i + 1 < s.length && /[A-Za-z]/.test(s[i + 1])) throw new ParseError('Variables are single capital letters (P, Q, R, …).');
+      toks.push({ t: 'var', v: c }); i++; continue;
+    }
+    throw new ParseError(`Unexpected character “${c}”.`);
+  }
+  return toks;
+}
+
+function parse(src) {
+  const toks = tokenize(src);
+  if (!toks.length) throw new ParseError('Empty statement.');
+  let p = 0;
+  const peek = () => toks[p];
+  const take = (t) => { if (peek() && peek().t === t) { p++; return true; } return false; };
+  const opName = { '∧': 'and', '∨': 'or', '→': 'imp', '↔': 'iff' };
+
+  function iff() { const l = imp(); if (take('↔')) return Iff(l, iff()); return l; }
+  function imp() { const l = or(); if (take('→')) return Imp(l, imp()); return l; }
+  function or() { let l = and(); while (take('∨')) l = Or(l, and()); return l; }
+  function and() { let l = not(); while (take('∧')) l = And(l, not()); return l; }
+  function not() { if (take('¬')) return Not(not()); return atom(); }
+  function atom() {
+    const tk = peek();
+    if (!tk) throw new ParseError('The statement ends too early: something is missing after the last connective.');
+    if (tk.t === 'var') { p++; return V(tk.v); }
+    if (tk.t === '⊥') { p++; return Bot; }
+    if (tk.t === '(') {
+      p++;
+      const f = iff();
+      if (!take(')')) throw new ParseError('A “(” is never closed.');
+      return f;
+    }
+    if (tk.t === ')') throw new ParseError('Unexpected “)”.');
+    throw new ParseError(`Expected a statement before “${tk.t}” (${opName[tk.t] ? 'it needs something on its left' : 'misplaced symbol'}).`);
+  }
+  const f = iff();
+  if (p < toks.length) {
+    const tk = toks[p];
+    if (tk.t === ')') throw new ParseError('There is a “)” with no matching “(”.');
+    throw new ParseError(`Two statements next to each other with no connective between them (near “${tk.t === 'var' ? tk.v : tk.t}”).`);
+  }
+  return f;
+}
+
+function tryParse(src) { try { return parse(src); } catch (e) { return null; } }
+
+/* ---------- Equality & printing ---------- */
+function eq(x, y) {
+  if (!x || !y || x.t !== y.t) return false;
+  if (x.t === 'var') return x.n === y.n;
+  if (x.t === 'bot') return true;
+  if (x.t === 'not') return eq(x.a, y.a);
+  return eq(x.a, y.a) && eq(x.b, y.b);
+}
+
+const PREC = { iff: 1, imp: 2, or: 3, and: 4, not: 5, var: 6, bot: 6 };
+
+// full=true: every binary sub-statement gets parentheses (the lesson's advice).
+// full=false: only the parentheses precedence actually requires.
+function show(f, full = true) {
+  if (!f) return '?';
+  switch (f.t) {
+    case 'var': return f.n;
+    case 'bot': return '⊥';
+    case 'not': { const s = show(f.a, full); return '¬' + (isBin(f.a) ? '(' + s + ')' : s); }
+    default: return wrap(f.a, f, 'L', full) + ' ' + SYM[f.t] + ' ' + wrap(f.b, f, 'R', full);
+  }
+}
+function wrap(c, parent, side, full) {
+  const s = show(c, full);
+  if (!isBin(c)) return s;
+  if (full) return '(' + s + ')';
+  const pc = PREC[c.t], pp = PREC[parent.t];
+  if (pc < pp) return '(' + s + ')';
+  if (pc > pp) return s;
+  const rightAssoc = parent.t === 'imp' || parent.t === 'iff';
+  return (rightAssoc ? side === 'L' : side === 'R') ? '(' + s + ')' : s;
+}
+
+/* ---------- Truth values ---------- */
+function evalF(f, env) {
+  switch (f.t) {
+    case 'var': return !!env[f.n];
+    case 'bot': return false;
+    case 'not': return !evalF(f.a, env);
+    case 'and': return evalF(f.a, env) && evalF(f.b, env);
+    case 'or': return evalF(f.a, env) || evalF(f.b, env);
+    case 'imp': return !evalF(f.a, env) || evalF(f.b, env);
+    case 'iff': return evalF(f.a, env) === evalF(f.b, env);
+  }
+  return false;
+}
+function varsOf(f, acc = new Set()) {
+  if (!f) return acc;
+  if (f.t === 'var') acc.add(f.n);
+  if (f.a) varsOf(f.a, acc);
+  if (f.b) varsOf(f.b, acc);
+  return acc;
+}
+// Rows run from all-T to all-F, like the lesson's tables.
+function truthTable(premises, concl) {
+  const set = new Set();
+  premises.forEach((p) => varsOf(p, set));
+  varsOf(concl, set);
+  const vars = Array.from(set).sort();
+  const n = vars.length;
+  const rows = [];
+  for (let m = 0; m < (1 << n); m++) {
+    const env = {};
+    vars.forEach((v, k) => { env[v] = ((m >> (n - 1 - k)) & 1) === 0; });
+    const prem = premises.map((p) => evalF(p, env));
+    const c = evalF(concl, env);
+    rows.push({ env, prem, concl: c, counter: prem.every(Boolean) && !c });
+  }
+  return { vars, rows, counterexamples: rows.filter((r) => r.counter).length };
+}
+
+/* ---------- Rules ---------- */
+const RULES = [
+  { id: 'given',   label: 'Given',                group: 'Start' },
+  { id: 'assume',  label: 'Assumption',           group: 'Start' },
+  { id: 'andI',    label: '∧-intro',              group: 'Intro (build)' },
+  { id: 'impI',    label: '→-intro',              group: 'Intro (build)', closes: true },
+  { id: 'orI',     label: '∨-intro',              group: 'Intro (build)' },
+  { id: 'notI',    label: '¬-intro',              group: 'Intro (build)', closes: true },
+  { id: 'iffI',    label: '↔-intro',              group: 'Intro (build)' },
+  { id: 'andE',    label: '∧-use',                group: 'Use (take apart)' },
+  { id: 'mp',      label: 'Modus ponens (→-use)', group: 'Use (take apart)' },
+  { id: 'orE',     label: '∨-use (cases)',        group: 'Use (take apart)', closes: true },
+  { id: 'notE',    label: '¬-use',                group: 'Use (take apart)' },
+  { id: 'iffE',    label: '↔-use',                group: 'Use (take apart)' },
+  { id: 'exfalso', label: 'ex falso',             group: 'Use (take apart)' },
+];
+const RULE = Object.fromEntries(RULES.map((r) => [r.id, r]));
+
+/* ---------- Cites: "2, 3", "1, 2–3, 4–5", "lines 2 and 3" ---------- */
+function parseCites(text) {
+  let s = String(text || '').replace(/[–—]/g, '-').replace(/\band\b/gi, ',').replace(/\blines?\b|\bl\./gi, ' ').trim();
+  if (!s) return { items: [] };
+  if (/[^0-9,\s-]/.test(s)) return { error: 'Cites should be line numbers and ranges, like “2, 3” or “1, 2–3, 4–5”. The rule name goes in the Rule column.' };
+  const parts = s.replace(/\s*-\s*/g, '-').split(/[\s,]+/).filter(Boolean);
+  const items = [];
+  for (const part of parts) {
+    let m;
+    if ((m = /^(\d+)$/.exec(part))) items.push({ k: 'line', a: +m[1] });
+    else if ((m = /^(\d+)-(\d+)$/.exec(part))) items.push({ k: 'range', a: +m[1], b: +m[2] });
+    else return { error: `Couldn't read “${part}”. Use a number like 3 or a range like 2–7.` };
+  }
+  return { items };
+}
+function formatCites(items) {
+  if (!items || !items.length) return '';
+  if (items.every((x) => x.k === 'line')) {
+    const ns = items.map((x) => x.a);
+    if (ns.length === 1) return 'line ' + ns[0];
+    if (ns.length === 2) return 'lines ' + ns[0] + ' and ' + ns[1];
+    return 'lines ' + ns.join(', ');
+  }
+  return items.map((x) => (x.k === 'line' ? 'line ' + x.a : 'lines ' + x.a + '–' + x.b)).join(', ');
+}
+
+/* ---------- Friendly messages for statements that don't parse ---------- */
+function statementError(text, e) {
+  if (/\b(assume|assuming|suppose|let|then|therefore|hence|so)\b/i.test(text))
+    return 'The Statement column holds only the proposition: write “P”, not “assume P”. The Rule column is where you say it is an assumption (§1.7).';
+  const w = /\b(and|or|not|implies|iff|v)\b/i.exec(text);
+  if (w) {
+    const m = { and: '∧ (type &)', or: '∨ (type |)', v: '∨ (type |)', not: '¬ (type ~)', implies: '→ (type ->)', iff: '↔ (type <->)' }[w[1].toLowerCase()];
+    return `Use the symbol ${m} instead of the word “${w[1]}” (checklist item 2).`;
+  }
+  return (e && e.message) || String(e);
+}
+
+const isPrefix = (a, b) => a.length <= b.length && a.every((x, k) => b[k] === x);
+
+/* =====================================================================
+   checkProof: the whole checker.
+   lines: [{stmt, rule, cites, depth}]   (depth = number of open boxes)
+   Returns per-line {ok, msg, f} plus the box structure.
+   ===================================================================== */
+function checkProof(goalText, lines) {
+  const n = lines.length;
+  const out = { lines: lines.map(() => ({ ok: true, msg: '', f: null })), scope: [], boxes: [], boxAt: {}, open: [] };
+  const R = out.lines;
+  const fail = (i, msg) => { if (R[i].ok) { R[i].ok = false; R[i].msg = msg; } };
+
+  out.goal = null; out.goalErr = '';
+  if (String(goalText || '').trim()) {
+    try { out.goal = parse(goalText); } catch (e) { out.goalErr = statementError(goalText, e); }
+  }
+
+  lines.forEach((ln, i) => {
+    const t = String(ln.stmt || '').trim();
+    if (!t) { fail(i, 'Write a statement.'); return; }
+    try { R[i].f = parse(t); } catch (e) { fail(i, statementError(t, e)); }
+  });
+
+  /* --- Boxes. An Assumption at depth d opens a box; the box runs until a line
+         shallower than d, or another Assumption at depth d (a sibling box). --- */
+  const stack = [];
+  let seenOther = false;
+  lines.forEach((ln, i) => {
+    const d = Math.max(0, ln.depth | 0);
+    if (ln.rule === 'given') {
+      if (d !== 0) fail(i, 'A Given is a starting fact, so it sits at the outermost level, outside every box. Use ⇤.');
+      if (seenOther) fail(i, 'Givens go at the top, before any other line.');
+    } else seenOther = true;
+    if (ln.rule === 'assume') {
+      while (stack.length && stack[stack.length - 1].depth >= d) stack.pop().end = i - 1;
+      if (d !== stack.length + 1) {
+        fail(i, d === 0
+          ? 'An assumption always opens a new box, so it can’t sit at the outermost level. Use ⇥.'
+          : 'An assumption opens a box exactly one level deeper than where you are. Use ⇤ / ⇥ to fix the level.');
+      }
+      const box = { start: i, depth: stack.length + 1, parent: stack.map((b) => b.start), end: null, open: false };
+      stack.push(box); out.boxes.push(box); out.boxAt[i] = box;
+    } else {
+      while (stack.length && stack[stack.length - 1].depth > d) stack.pop().end = i - 1;
+      if (d > stack.length) fail(i, 'This line is deeper than any open box. Only an Assumption can open a new level (§1.6). Use ⇤.');
+    }
+    out.scope[i] = stack.map((b) => b.start);
+  });
+  stack.forEach((b) => { b.end = n - 1; b.open = true; });
+  out.open = stack.map((b) => b.start);
+
+  const avail = (j, i) => j < i && isPrefix(out.scope[j], out.scope[i]);
+  const citeErr = (msg) => { const e = new Error(msg); e.cite = true; return e; };
+
+  function checkLine(i) {
+    const ln = lines[i], f = R[i].f, rule = ln.rule;
+    const pc = parseCites(ln.cites);
+    if (pc.error) return fail(i, pc.error);
+    const items = pc.items;
+    const L = items.filter((x) => x.k === 'line');
+    const G = items.filter((x) => x.k === 'range');
+    if (!rule) return fail(i, 'Pick the rule that justifies this line.');
+
+    for (const it of items) {
+      const hi = it.k === 'line' ? it.a : Math.max(it.a, it.b);
+      const lo = it.k === 'line' ? it.a : Math.min(it.a, it.b);
+      if (lo < 1 || hi > n) return fail(i, `There is no line ${it.k === 'line' ? it.a : it.a + '–' + it.b}.`);
+      if (hi - 1 === i) return fail(i, 'A line can’t cite itself. That would be circular (§1.7).');
+      if (hi - 1 > i) return fail(i, `Line ${hi} comes later. A justification can only cite earlier lines (§1.7).`);
+    }
+
+    const line = (num) => {
+      const j = num - 1;
+      if (!avail(j, i)) {
+        const closed = out.scope[j].find((s) => !out.scope[i].includes(s));
+        throw citeErr(`Line ${num} is inside the box opened at line ${closed + 1}, which is already closed. Once an assumption is discharged, the lines inside its box aren’t available any more (§1.6).`);
+      }
+      if (!R[j].f) throw citeErr(`Line ${num} has its own problem. Fix that first.`);
+      return R[j].f;
+    };
+    const box = (it) => {
+      const { a, b } = it;
+      if (a > b) throw citeErr(`Write ranges low to high: ${b}–${a}.`);
+      const s = a - 1, bx = out.boxAt[s];
+      if (!bx) throw citeErr(`Line ${a} isn’t an Assumption, so ${a}–${b} isn’t a box. A range starts at the assumption that opened the box (§1.6).`);
+      if (out.scope[i].includes(s)) throw citeErr(`This line is still inside the box opened at line ${a}. Move it out one level (⇤) to close that box.`);
+      if (bx.end !== b - 1) throw citeErr(`The box opened at line ${a} runs to line ${bx.end + 1}, so cite ${a}–${bx.end + 1}. A range covers the whole box, including any boxes nested inside it (§1.6).`);
+      if (bx.parent.length !== out.scope[i].length || !isPrefix(bx.parent, out.scope[i])) {
+        if (isPrefix(bx.parent, out.scope[i])) throw citeErr(`This line is deeper than the box at ${a}–${b}. A line that closes a box sits just outside it. Use ⇤.`);
+        const outer = bx.parent.find((x) => !out.scope[i].includes(x));
+        throw citeErr(`The box at ${a}–${b} is nested inside the box opened at line ${outer + 1}, so it isn’t available here (§1.6).`);
+      }
+      if (out.scope[bx.end].length !== bx.depth) throw citeErr(`Line ${b} is still inside a box nested within ${a}–${b}. Close boxes innermost first (§1.6).`);
+      if (!R[s].f || !R[bx.end].f) throw citeErr('A line in that box has its own problem. Fix that first.');
+      return { assume: R[s].f, concl: R[bx.end].f, a, b };
+    };
+    const need = (nl, nr, msg) => { if (L.length !== nl || G.length !== nr) throw citeErr(msg); };
+
+    try {
+      switch (rule) {
+        case 'given':
+        case 'assume':
+          if (items.length) return fail(i, rule === 'given'
+            ? 'A Given cites nothing. It is a starting fact.'
+            : 'An Assumption cites nothing. That is what makes it an assumption.');
+          return;
+
+        case 'andI': {
+          need(2, 0, '∧-intro cites two lines, one for each side.');
+          const A = line(L[0].a), B = line(L[1].a);
+          if (f.t !== 'and') return fail(i, `∧-intro builds an ∧, so this line’s main connective must be ∧. Lines ${L[0].a} and ${L[1].a} give ${show(And(A, B))}.`);
+          if (!((eq(f.a, A) && eq(f.b, B)) || (eq(f.a, B) && eq(f.b, A))))
+            return fail(i, `∧-intro on lines ${L[0].a} and ${L[1].a} gives ${show(And(A, B))} (either order is fine).`);
+          return;
+        }
+
+        case 'andE': {
+          need(1, 0, '∧-use cites one line: the ∧ you are taking apart.');
+          const A = line(L[0].a);
+          if (A.t !== 'and') {
+            let extra = '';
+            if (A.t === 'imp') extra = ' To use an →, that is modus ponens.';
+            if (A.t === 'or') extra = ' To use an ∨, that is ∨-use (cases).';
+            return fail(i, `∧-use only applies to a line whose main connective is ∧. Line ${L[0].a}’s main connective is ${CONN_NAME[A.t]}.${extra}`);
+          }
+          if (!(eq(f, A.a) || eq(f, A.b))) return fail(i, `∧-use on line ${L[0].a} gives ${show(A.a)} or ${show(A.b)}.`);
+          return;
+        }
+
+        case 'impI':
+        case 'notI': {
+          const nm = rule === 'impI' ? '→-intro' : '¬-intro';
+          if (L.length && G.length) return fail(i, `${nm} cites one range covering the whole box (e.g. 1–8), not separate pieces. Inner lines that were already discharged are still part of the block (§1.6).`);
+          if (L.length) return fail(i, `${nm} cites the whole box as one range, like 2–7, not single lines. It packages up the entire sub-proof (§1.6).`);
+          need(0, 1, `${nm} cites exactly one range: the box it closes.`);
+          const bx = box(G[0]);
+          if (rule === 'impI') {
+            const want = Imp(bx.assume, bx.concl);
+            if (!eq(f, want)) return fail(i, `→-intro on the box ${bx.a}–${bx.b} gives ${show(want)}: the box’s assumption → its last line.`);
+          } else {
+            if (bx.concl.t !== 'bot') return fail(i, `¬-intro needs the box to end in ⊥ (a contradiction). Line ${bx.b} is ${show(bx.concl)}.`);
+            const want = Not(bx.assume);
+            if (!eq(f, want)) return fail(i, `¬-intro on the box ${bx.a}–${bx.b} gives ${show(want)}.`);
+          }
+          return;
+        }
+
+        case 'mp': {
+          if (G.length) return fail(i, 'Modus ponens never cites a range and never produces a new →. It only strips one away. If this line packages a whole box into an →, that is →-intro (§1.4 quick test).');
+          if (L.length === 1) return fail(i, 'Modus ponens needs two lines: the implication, and its antecedent on a line by itself. One line is never enough (§1.7).');
+          need(2, 0, 'Modus ponens cites exactly two lines.');
+          const X = line(L[0].a), Y = line(L[1].a);
+          for (const [imp, other, k] of [[X, Y, L[0].a], [Y, X, L[1].a]]) {
+            if (imp.t === 'imp' && eq(imp.a, other)) {
+              if (!eq(f, imp.b)) return fail(i, `Modus ponens on lines ${L[0].a} and ${L[1].a} gives ${show(imp.b)}, the consequent of line ${k}.`);
+              return;
+            }
+          }
+          const impPair = [[X, L[0].a], [Y, L[1].a]].find(([g]) => g.t === 'imp');
+          if (impPair) return fail(i, `Line ${impPair[1]} is ${show(impPair[0])}, so the other cited line must be exactly its antecedent, ${show(impPair[0].a)}.`);
+          const andPair = [[X, L[0].a], [Y, L[1].a]].find(([g]) => g.t === 'and' && (g.a.t === 'imp' || g.b.t === 'imp'));
+          if (andPair) return fail(i, `Line ${andPair[1]} is an ∧, not an →. Take the → out with ∧-use on its own line first: one rule per line (§1.1).`);
+          return fail(i, 'Neither cited line is an implication (→), so modus ponens doesn’t apply.');
+        }
+
+        case 'orI': {
+          need(1, 0, '∨-intro cites one line: the side you already have.');
+          const A = line(L[0].a);
+          if (f.t !== 'or' || !(eq(f.a, A) || eq(f.b, A)))
+            return fail(i, `∨-intro builds an ∨. From line ${L[0].a} you may write ${show(A)} ∨ (anything) or (anything) ∨ ${show(A)}.`);
+          return;
+        }
+
+        case 'orE': {
+          if (G.length === 0 && L.length === 1) {
+            const D = line(L[0].a);
+            if (D.t === 'or' && (eq(f, D.a) || eq(f, D.b)))
+              return fail(i, `This is splitting an “or” (§1.8): from ${show(D)} you can’t conclude ${show(f)} by itself. Instead, assume each side in its own case box and reach the same goal in both.`);
+          }
+          if (G.length === 0 && L.length >= 2)
+            return fail(i, '∨-use cites the disjunction plus both case boxes as ranges, e.g. “1, 2–3, 4–5”. Citing only the cases’ last lines leaves out the assumptions they depend on (§1.6).');
+          if (G.length === 2) {
+            const b1 = out.boxAt[G[0].a - 1], b2 = out.boxAt[G[1].a - 1];
+            if (b1 && b2) {
+              const [outer, inner] = b2.parent.includes(b1.start) ? [b1, b2] : b1.parent.includes(b2.start) ? [b2, b1] : [null, null];
+              if (outer) return fail(i, `Case 2 (line ${inner.start + 1}) is nested inside case 1 (line ${outer.start + 1}), so it silently assumes both. Case boxes are siblings: press ⇤ on line ${inner.start + 1} so it starts at the same level as line ${outer.start + 1} (§1.6).`);
+            }
+          }
+          need(1, 2, '∨-use cites three things: the ∨ line and the two case boxes as ranges, e.g. “1, 2–3, 4–5”.');
+          const D = line(L[0].a);
+          if (D.t !== 'or') return fail(i, `Line ${L[0].a} isn’t an ∨ (its main connective is ${CONN_NAME[D.t]}), so there are no cases to split.`);
+          const c1 = box(G[0]), c2 = box(G[1]);
+          if (!((eq(c1.assume, D.a) && eq(c2.assume, D.b)) || (eq(c1.assume, D.b) && eq(c2.assume, D.a))))
+            return fail(i, `The two case boxes must assume the two sides of line ${L[0].a}: one assumes ${show(D.a)}, the other ${show(D.b)}.`);
+          if (!eq(c1.concl, c2.concl))
+            return fail(i, `Both cases must reach the same statement. Case ${c1.a}–${c1.b} ends with ${show(c1.concl)}, but case ${c2.a}–${c2.b} ends with ${show(c2.concl)}.`);
+          if (!eq(f, c1.concl)) return fail(i, `∨-use concludes what both cases reached: ${show(c1.concl)}.`);
+          return;
+        }
+
+        case 'notE': {
+          need(2, 0, '¬-use cites two lines: some statement and its negation.');
+          const X = line(L[0].a), Y = line(L[1].a);
+          if (!((Y.t === 'not' && eq(Y.a, X)) || (X.t === 'not' && eq(X.a, Y))))
+            return fail(i, '¬-use needs a statement and its exact negation, like R and ¬R.');
+          if (f.t !== 'bot') return fail(i, '¬-use produces ⊥ (a contradiction). Write ⊥ as the statement.');
+          return;
+        }
+
+        case 'iffI': {
+          need(2, 0, '↔-intro cites two lines: both directions, as → statements.');
+          const X = line(L[0].a), Y = line(L[1].a);
+          if (!(X.t === 'imp' && Y.t === 'imp' && eq(X.a, Y.b) && eq(X.b, Y.a)))
+            return fail(i, '↔-intro needs P → Q and Q → P, each on a line by itself.');
+          if (!(f.t === 'iff' && ((eq(f.a, X.a) && eq(f.b, X.b)) || (eq(f.a, X.b) && eq(f.b, X.a)))))
+            return fail(i, `↔-intro on these lines gives ${show(Iff(X.a, X.b))}.`);
+          return;
+        }
+
+        case 'iffE': {
+          need(2, 0, '↔-use cites two lines: the ↔, and one of its sides.');
+          const X = line(L[0].a), Y = line(L[1].a);
+          for (const [bi, side] of [[X, Y], [Y, X]]) {
+            if (bi.t !== 'iff') continue;
+            const want = eq(side, bi.a) ? bi.b : eq(side, bi.b) ? bi.a : null;
+            if (!want) return fail(i, `The other cited line must be one side of ${show(bi)}.`);
+            if (!eq(f, want)) return fail(i, `↔-use on these lines gives ${show(want)}.`);
+            return;
+          }
+          return fail(i, 'Neither cited line is an ↔.');
+        }
+
+        case 'exfalso': {
+          if (L.length === 1 && !G.length) {
+            const X = line(L[0].a);
+            if (X.t !== 'bot') return fail(i, `ex falso starts from ⊥. Line ${L[0].a} isn’t ⊥. If you have R and ¬R, get ⊥ from them with ¬-use first, or cite both lines.`);
+            return;
+          }
+          if (L.length === 2 && !G.length) {
+            const X = line(L[0].a), Y = line(L[1].a);
+            if ((Y.t === 'not' && eq(Y.a, X)) || (X.t === 'not' && eq(X.a, Y))) return;
+            return fail(i, 'ex falso with two lines needs a statement and its exact negation, like R and ¬R.');
+          }
+          return fail(i, 'ex falso cites the ⊥ line (or the two lines R and ¬R).');
+        }
+      }
+      return fail(i, 'Unknown rule.');
+    } catch (e) {
+      if (e && e.cite) return fail(i, e.message);
+      throw e;
+    }
+  }
+
+  lines.forEach((ln, i) => { if (R[i].f) checkLine(i); });
+
+  const bad = R.filter((r) => !r.ok).length;
+  out.complete = false;
+  if (!out.goal) out.status = out.goalErr ? 'Goal: ' + out.goalErr : 'Enter a goal to prove.';
+  else if (!n) out.status = 'Add your first line.';
+  else if (bad) out.status = `${bad} line${bad > 1 ? 's need' : ' needs'} fixing.`;
+  else if (out.open.length) out.status = `The box opened at line ${out.open[out.open.length - 1] + 1} is still open.`;
+  else if (!eq(R[n - 1].f, out.goal)) out.status = 'Every line checks out, but the last line isn’t the goal yet.';
+  else { out.complete = true; out.status = 'Proof complete ∎'; }
+  return out;
+}
+
+/* =====================================================================
+   Have / Owe (§1.5) at the point just after the last line.
+   ===================================================================== */
+function proofState(chk) {
+  const n = chk.lines.length;
+  const cur = chk.open;
+  const have = [];
+  for (let j = 0; j < n; j++) {
+    if (chk.lines[j].f && isPrefix(chk.scope[j], cur)) have.push({ num: j + 1, f: chk.lines[j].f, ok: chk.lines[j].ok });
+  }
+  const levels = [{ label: 'Goal', f: chk.goal, how: '' }];
+  let owe = chk.goal;
+  for (const s of cur) {
+    const A = chk.lines[s].f;
+    let next = null, how = '', kind = '';
+    if (owe && A) {
+      if (owe.t === 'imp' && eq(owe.a, A)) { next = owe.b; kind = 'imp'; how = `line ${s + 1} assumed the antecedent, so now you owe the consequent`; }
+      else if (owe.t === 'not' && eq(owe.a, A)) { next = Bot; kind = 'not'; how = `line ${s + 1} assumed ${show(A)} to prove ${show(owe)}, so now you owe ⊥`; }
+      else {
+        const box = chk.boxAt[s];
+        let caseOf = 0;
+        for (let j = 0; j < s; j++) {
+          const g = chk.lines[j].f;
+          if (g && g.t === 'or' && isPrefix(chk.scope[j], box.parent) && (eq(g.a, A) || eq(g.b, A))) caseOf = j + 1;
+        }
+        if (caseOf) { next = owe; kind = 'case'; how = `case box for line ${caseOf}: same goal in each case`; }
+        else { next = null; kind = '?'; how = `line ${s + 1} doesn’t match what you owe. What was this assumption for?`; }
+      }
+    } else if (owe === null) how = 'unknown, because an outer assumption didn’t match';
+    levels.push({ label: `Inside box from line ${s + 1}`, f: next, how, kind, start: s });
+    owe = next;
+  }
+  levels.forEach((lv) => { const h = lv.f && have.find((x) => x.ok && eq(x.f, lv.f)); lv.got = h ? h.num : 0; });
+  return { have, levels };
+}
+
+/* =====================================================================
+   Hints (on demand): explain the next move, don't write it.
+   ===================================================================== */
+function backwardHint(owe) {
+  const s = show(owe);
+  switch (owe.t) {
+    case 'imp': return `You owe ${s}. Its main connective is →, so the intro rule is →-intro: add an Assumption of ${show(owe.a)} (one level deeper) and work toward ${show(owe.b)}.`;
+    case 'and': return `You owe ${s}. Its main connective is ∧: get ${show(owe.a)} and ${show(owe.b)} each on a line by itself, then use ∧-intro.`;
+    case 'or': return `You owe ${s}. ∨-intro needs ${show(owe.a)} or ${show(owe.b)} on a line by itself. If you can’t get either one directly, look for an ∨ you already have and split it into cases.`;
+    case 'not': return `You owe ${s}. ¬-intro: assume ${show(owe.a)} (one level deeper) and work toward ⊥.`;
+    case 'iff': return `You owe ${s}. ↔-intro: prove ${show(Imp(owe.a, owe.b))} and ${show(Imp(owe.b, owe.a))} as separate lines.`;
+    case 'bot': return 'You owe ⊥. Look for a statement R and its negation ¬R that you can both get, then use ¬-use.';
+    default: return `You owe ${s}, a single letter. No intro rule builds it, so work forward from what you have.`;
+  }
+}
+
+function forwardHints(have, owe) {
+  const has = (g) => have.some((h) => eq(h.f, g));
+  const out = [];
+  for (const h of have) {
+    const g = h.f;
+    if (g.t === 'and' && (!has(g.a) || !has(g.b))) out.push(`Line ${h.num} is an ∧. ∧-use puts ${show(g.a)} and ${show(g.b)} on lines of their own.`);
+    if (g.t === 'imp' && !has(g.b)) {
+      const ante = have.find((x) => eq(x.f, g.a));
+      if (ante) out.push(`Lines ${h.num} and ${ante.num} fit modus ponens: the → and its antecedent.`);
+    }
+    if (g.t === 'or' && !(owe && owe.t === 'or' && (has(owe.a) || has(owe.b)))) out.push(`Line ${h.num} is an ∨. If the goal can’t be built directly, split line ${h.num} into two case boxes (∨-use).`);
+    if (g.t === 'not' && has(g.a) && !has(Bot)) out.push(`Line ${h.num} is the negation of something you have: ¬-use gives ⊥.`);
+    if (g.t === 'iff' && ((has(g.a) && !has(g.b)) || (has(g.b) && !has(g.a)))) out.push(`Line ${h.num} is an ↔ and you have one side: ↔-use gives the other.`);
+    if (g.t === 'bot') out.push(`Line ${h.num} is ⊥: ex falso lets you conclude anything, including what you owe.`);
+  }
+  return out.slice(0, 3);
+}
+
+function hintFor(chk) {
+  if (!chk.goal) return ['Enter the goal first.'];
+  const badIdx = chk.lines.findIndex((r) => !r.ok);
+  if (badIdx >= 0) return [`Fix line ${badIdx + 1} first: ${chk.lines[badIdx].msg}`];
+  if (chk.complete) return ['The proof is complete. Nothing left to do.'];
+  const st = proofState(chk);
+  const top = st.levels[st.levels.length - 1];
+  const owe = top.f;
+  if (!chk.lines.length) return ['Find the main connective of the goal (§1.3), then check the intro table in §1.4 for how to start.', backwardHint(chk.goal)];
+  if (!owe) return ['The innermost assumption doesn’t match what you owe. Ask what goal it was meant to help prove (§1.5). Maybe it should be an antecedent of the goal, or one side of an ∨ you’re splitting into cases.'];
+  if (top.got) {
+    if (!chk.open.length) return [`You have the goal on line ${top.got}, but the proof has to end with it. Make it the last line at the outermost level.`];
+    const s = chk.open[chk.open.length - 1];
+    const lastIsIt = top.got === chk.lines.length;
+    const where = lastIsIt ? '' : ` It also has to be the last line in the box (you have it on line ${top.got}).`;
+    if (top.kind === 'case') return [`This case has reached ${show(owe)}.${where} Close this case box and do the other case as a sibling box (⇤). When both cases reach it, ∨-use combines them.`];
+    const rule = top.kind === 'not' ? '¬-intro' : '→-intro';
+    return [`You have what this box owes (${show(owe)}).${where} Close the box opened at line ${s + 1}: add a line one level out, justified by ${rule}, citing the whole box as a range.`];
+  }
+  return [backwardHint(owe), ...forwardHints(st.have, owe)];
+}
+
+/* ---------- Markdown export (lesson table format) ---------- */
+function toMarkdown(goalText, lines) {
+  const rows = ['**Goal:** ' + normalizeAscii(goalText || '').trim(), '', '| # | Statement | Justification |', '|---|---|---|'];
+  lines.forEach((ln, i) => {
+    const dots = '· '.repeat(Math.max(0, ln.depth | 0));
+    const pc = parseCites(ln.cites);
+    const label = ln.rule ? (ln.rule === 'mp' ? 'Modus ponens' : RULE[ln.rule].label) : '?';
+    let just = label;
+    const c = pc.error ? String(ln.cites || '').trim() : formatCites(pc.items);
+    if (c) just += ', ' + c;
+    if ((ln.rule === 'impI' || ln.rule === 'notI') && pc.items && pc.items[0] && pc.items[0].k === 'range') just += ` (discharge assumption ${pc.items[0].a})`;
+    rows.push(`| ${i + 1} | ${dots}${normalizeAscii(ln.stmt || '').trim().replace(/\|/g, '\\|')} | ${just} |`);
+  });
+  return rows.join('\n');
+}
+
+/* =====================================================================
+   Examples, exercises and drills (from lessons/01-propositional-logic.md).
+   depth = number of open boxes the line sits in.
+   ===================================================================== */
+const L = (stmt, rule, cites, depth, note) => ({ stmt, rule, cites: cites || '', depth, note: note || '' });
+
+const EXAMPLES = [
+  {
+    id: 'we1', tag: 'Worked example 1 · §1.9', kind: 'worked',
+    title: 'Chaining implications',
+    goal: '((P → Q) ∧ (Q → R)) → (P → R)',
+    blurb: 'Two →’s in a row: ∧-use to split the assumption, then modus ponens twice.',
+    lines: [
+      L('(P → Q) ∧ (Q → R)', 'assume', '', 1),
+      L('P → Q', 'andE', '1', 1),
+      L('Q → R', 'andE', '1', 1),
+      L('P', 'assume', '', 2),
+      L('Q', 'mp', '2, 4', 2),
+      L('R', 'mp', '3, 5', 2),
+      L('P → R', 'impI', '4–6', 1),
+      L('((P → Q) ∧ (Q → R)) → (P → R)', 'impI', '1–7', 0),
+    ],
+  },
+  {
+    id: 'we2', tag: 'Worked example 2 · §1.10', kind: 'worked',
+    title: 'Implies both',
+    goal: '((P → Q) ∧ (P → R)) → (P → (Q ∧ R))',
+    blurb: 'Nested assumptions, ∧-intro, and closing boxes innermost first. Set version: A ⊆ B and A ⊆ C ⇒ A ⊆ B ∩ C.',
+    lines: [
+      L('(P → Q) ∧ (P → R)', 'assume', '', 1),
+      L('P', 'assume', '', 2),
+      L('P → Q', 'andE', '1', 2),
+      L('P → R', 'andE', '1', 2),
+      L('Q', 'mp', '2, 3', 2),
+      L('R', 'mp', '2, 4', 2),
+      L('Q ∧ R', 'andI', '5, 6', 2),
+      L('P → (Q ∧ R)', 'impI', '2–7', 1),
+      L('((P → Q) ∧ (P → R)) → (P → (Q ∧ R))', 'impI', '1–8', 0),
+    ],
+  },
+  {
+    id: 'we3', tag: 'Worked example 3 · §1.11', kind: 'worked',
+    title: 'Or commutes',
+    goal: '(P ∨ Q) → (Q ∨ P)',
+    blurb: 'Proof by cases: two sibling boxes, closed together by ∨-use. Set version: A ∪ B ⊆ B ∪ A.',
+    lines: [
+      L('P ∨ Q', 'assume', '', 1),
+      L('P', 'assume', '', 2),
+      L('Q ∨ P', 'orI', '2', 2),
+      L('Q', 'assume', '', 2),
+      L('Q ∨ P', 'orI', '4', 2),
+      L('Q ∨ P', 'orE', '1, 2–3, 4–5', 1),
+      L('(P ∨ Q) → (Q ∨ P)', 'impI', '1–6', 0),
+    ],
+  },
+  { id: 'ex1', tag: 'Exercise 1', kind: 'exercise', title: 'And commutes', goal: '(P ∧ Q) → (Q ∧ P)',
+    blurb: 'Uses ∧-use and ∧-intro.', lines: [] },
+  { id: 'ex2', tag: 'Exercise 2', kind: 'exercise', title: 'Contrapositive', goal: '(P → Q) → (¬Q → ¬P)',
+    blurb: 'To prove ¬P, assume P and reach ⊥. ¬-use turns Q and ¬Q into ⊥.', lines: [] },
+  { id: 'ex3', tag: 'Exercise 3', kind: 'exercise', title: 'Distributing ∧ over ∨', goal: '(P ∧ (Q ∨ R)) → ((P ∧ Q) ∨ (P ∧ R))',
+    blurb: 'Take the ∨ out of the ∧ first, then split it into cases.', lines: [] },
+  {
+    id: 'dr8', tag: 'Drill 8', kind: 'drill', title: 'Fix the justifications',
+    goal: 'Q → R',
+    blurb: 'The statements and levels are right. Every justification was wrong. The original wrong text is shown in grey. Pick the right rules and cites.',
+    lines: [
+      L('(P ∧ Q) → R', 'given', '', 0),
+      L('P', 'given', '', 0),
+      L('Q', '', '', 1, 'was: “obviously true”'),
+      L('P ∧ Q', '', '', 1, 'was: “combine 2 and 3”'),
+      L('R', '', '', 1, 'was: “follows from statement 4”'),
+      L('Q → R', '', '', 0, 'was: “modus ponens, lines 3 and 5”'),
+    ],
+  },
+  {
+    id: 'dr9', tag: 'Drill 9', kind: 'drill', title: 'Fill in the blanks',
+    goal: 'R',
+    blurb: 'Statements given. Supply each rule and its cites.',
+    lines: [
+      L('P → (Q → R)', 'given', '', 0),
+      L('P ∧ Q', 'given', '', 0),
+      L('P', '', '', 0),
+      L('Q', '', '', 0),
+      L('Q → R', '', '', 0),
+      L('R', '', '', 0),
+    ],
+  },
+];
+
+/* Presets for the Main Connective tab (drill 7 + the worked-example claims). */
+const MC_PRESETS = [
+  { label: 'Drill 7a: P ∧ Q → R ∨ S', f: 'P ∧ Q → R ∨ S' },
+  { label: 'Drill 7b: ¬P ∨ Q → R', f: '¬P ∨ Q → R' },
+  { label: 'Drill 7c: P → Q → R ∧ S', f: 'P → Q → R ∧ S' },
+  { label: '§1.3: P → Q ∧ R', f: 'P → Q ∧ R' },
+  { label: '§1.3: (P → Q) ∧ (P → R) → P → (Q ∧ R)', f: '(P → Q) ∧ (P → R) → P → (Q ∧ R)' },
+  { label: 'Exercise 3: P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R)', f: 'P ∧ (Q ∨ R) → (P ∧ Q) ∨ (P ∧ R)' },
+];
+
+/* Presets for Valid or Not? (§1.8 fallacies, exercises 4–5, and some valid forms). */
+const VN_PRESETS = [
+  { label: 'Modus ponens (valid)', p: 'P → Q, P', c: 'Q' },
+  { label: 'Affirming the consequent', p: 'P → Q, Q', c: 'P' },
+  { label: 'Denying the antecedent', p: 'P → Q, ¬P', c: '¬Q' },
+  { label: 'Converse', p: 'P → Q', c: 'Q → P' },
+  { label: 'Splitting an “or”', p: 'P ∨ Q', c: 'P' },
+  { label: 'Exercise 4 (D: divisible by 4, E: even)', p: 'D → E, E', c: 'D' },
+  { label: 'Exercise 5: (P → Q) → (Q → P)', p: '', c: '(P → Q) → (Q → P)' },
+  { label: 'Contrapositive (valid)', p: 'P → Q', c: '¬Q → ¬P' },
+  { label: 'Worked example 1 (always true)', p: '', c: '((P → Q) ∧ (Q → R)) → (P → R)' },
+  { label: 'Exercise 3 (always true)', p: '', c: '(P ∧ (Q ∨ R)) → ((P ∧ Q) ∨ (P ∧ R))' },
+];
+
+const INTRO_FOR = {
+  imp: '→-intro: assume the left side (one level deeper) and derive the right side.',
+  and: '∧-intro: prove each side on its own line, then combine them.',
+  or: '∨-intro: get one side on a line by itself. If you can’t, split an ∨ you have into cases.',
+  not: '¬-intro: assume what is being negated, then derive ⊥.',
+  iff: '↔-intro: prove both directions as separate → lines.',
+  bot: 'There is no intro rule for ⊥ itself. You get it from R and ¬R with ¬-use.',
+  var: 'A single letter has no intro rule. Get it by working forward from what you have.',
+};
+
+/* =====================================================================
+   Self-test (pure; the DOM side just prints the result).
+   ===================================================================== */
+function runSelfTestCore() {
+  const out = [];
+  let pass = 0, fail = 0;
+  const check = (name, cond) => { if (cond) { pass++; out.push('PASS: ' + name); } else { fail++; out.push('FAIL: ' + name); } };
+  const P = V('P'), Q = V('Q'), Rv = V('R'), S = V('S');
+
+  // 1. Parser precedence (§1.3)
+  check('∧ binds tighter than →', eq(parse('P → Q ∧ R'), Imp(P, And(Q, Rv))));
+  check('→ groups right', eq(parse('P → Q → R'), Imp(P, Imp(Q, Rv))));
+  check('¬ binds tightest', eq(parse('¬P ∨ Q'), Or(Not(P), Q)));
+  check('∧ binds tighter than ∨', eq(parse('P ∧ Q ∨ R'), Or(And(P, Q), Rv)));
+  check('↔ loosest', eq(parse('P → Q ↔ R'), Iff(Imp(P, Q), Rv)));
+  check('drill 7a', eq(parse('P ∧ Q → R ∨ S'), Imp(And(P, Q), Or(Rv, S))));
+  check('ASCII shortcuts', eq(parse('~P & Q -> R | S <-> _|_'), Iff(Imp(And(Not(P), Q), Or(Rv, S)), Bot)));
+  check('typed _|_ one key at a time', normalizeAscii(normalizeAscii('_|') + '_') === '⊥');
+  check('parse error on words', tryParse('P and Q') === null && /∧/.test(statementError('P and Q', new Error('x'))));
+  check('parse error on "assume"', /Statement column/.test(statementError('assume P', new Error('x'))));
+  check('parse error on unclosed (', tryParse('(P ∧ Q') === null);
+  const samples = ['P → Q ∧ R', '(P → Q) ∧ (Q → R) → (P → R)', '¬(P ∨ Q) ↔ ¬P ∧ ¬Q', 'P → Q → R', '(P → Q) → R', 'P ∨ Q ∨ R', 'P ∨ (Q ∨ R)'];
+  samples.forEach((s) => {
+    const f = parse(s);
+    check('round-trip full: ' + s, eq(parse(show(f, true)), f));
+    check('round-trip minimal: ' + s, eq(parse(show(f, false)), f));
+  });
+  check('minimal parens keep needed ones', show(parse('(P → Q) → R'), false) === '(P → Q) → R');
+  check('minimal parens drop unneeded ones', show(parse('P → (Q → R)'), false) === 'P → Q → R');
+
+  // 2. Every worked example checks out completely.
+  EXAMPLES.filter((e) => e.kind === 'worked').forEach((e) => {
+    const c = checkProof(e.goal, e.lines);
+    const badLines = c.lines.map((r, k) => (r.ok ? null : (k + 1) + ': ' + r.msg)).filter(Boolean);
+    check(`${e.id} complete` + (badLines.length ? ' [' + badLines.join(' | ') + ']' : ''), c.complete);
+  });
+
+  // 3. Drills, solved, check out.
+  const dr8 = [
+    L('(P ∧ Q) → R', 'given', '', 0), L('P', 'given', '', 0), L('Q', 'assume', '', 1),
+    L('P ∧ Q', 'andI', '2, 3', 1), L('R', 'mp', '1, 4', 1), L('Q → R', 'impI', '3–5', 0),
+  ];
+  check('drill 8 solved', checkProof('Q → R', dr8).complete);
+  const dr9 = [
+    L('P → (Q → R)', 'given', '', 0), L('P ∧ Q', 'given', '', 0), L('P', 'andE', '2', 0),
+    L('Q', 'andE', '2', 0), L('Q → R', 'mp', '1, 3', 0), L('R', 'mp', '4, 5', 0),
+  ];
+  check('drill 9 solved', checkProof('R', dr9).complete);
+  check('drill 8 as loaded is not complete', !checkProof('Q → R', EXAMPLES.find((e) => e.id === 'dr8').lines).complete);
+
+  // Small proofs exercising ¬, ↔, ex falso.
+  const contra = [
+    L('P → Q', 'assume', '', 1), L('¬Q', 'assume', '', 2), L('P', 'assume', '', 3),
+    L('Q', 'mp', '1, 3', 3), L('⊥', 'notE', '2, 4', 3), L('¬P', 'notI', '3–5', 2),
+    L('¬Q → ¬P', 'impI', '2–6', 1), L('(P → Q) → (¬Q → ¬P)', 'impI', '1–7', 0),
+  ];
+  check('¬-intro / ¬-use proof (exercise 2 shape)', checkProof('(P → Q) → (¬Q → ¬P)', contra).complete);
+  const iff = [
+    L('P ∧ Q', 'assume', '', 1), L('Q', 'andE', '1', 1), L('P', 'andE', '1', 1), L('Q ∧ P', 'andI', '2, 3', 1),
+    L('(P ∧ Q) → (Q ∧ P)', 'impI', '1–4', 0),
+    L('Q ∧ P', 'assume', '', 1), L('P', 'andE', '6', 1), L('Q', 'andE', '6', 1), L('P ∧ Q', 'andI', '7, 8', 1),
+    L('(Q ∧ P) → (P ∧ Q)', 'impI', '6–9', 0),
+    L('(P ∧ Q) ↔ (Q ∧ P)', 'iffI', '5, 10', 0),
+  ];
+  check('↔-intro proof', checkProof('(P ∧ Q) ↔ (Q ∧ P)', iff).complete);
+  const exf = [L('P', 'given', '', 0), L('¬P', 'given', '', 0), L('⊥', 'notE', '1, 2', 0), L('Q', 'exfalso', '3', 0)];
+  check('ex falso proof', checkProof('Q', exf).complete);
+
+  // 4. Mistakes galleries: each mutated proof must be flagged on the right line, with the right message.
+  const mutate = (id, k, patch) => {
+    const e = EXAMPLES.find((x) => x.id === id);
+    const lines = e.lines.map((x) => ({ ...x }));
+    Object.assign(lines[k - 1], patch);
+    return { goal: e.goal, lines };
+  };
+  const flagged = (m, k, re) => {
+    const c = checkProof(m.goal, m.lines);
+    const r = c.lines[k - 1];
+    return !r.ok && re.test(r.msg) && !c.complete;
+  };
+  check('gallery: "assume" in statement', flagged(mutate('we2', 1, { stmt: 'assume (P → Q) ∧ (P → R)' }), 1, /Statement column/));
+  check('gallery: MP straight on an ∧', flagged(mutate('we2', 5, { cites: '1, 2' }), 5, /∧-use on its own line/));
+  check('gallery: MP with one line', flagged(mutate('we2', 5, { cites: '3' }), 5, /two lines/));
+  check('gallery: MP to close a box', flagged(mutate('we2', 8, { rule: 'mp', cites: '2, 7' }), 8, /isn’t available|already closed/));
+  check('gallery: MP citing a range', flagged(mutate('we2', 8, { rule: 'mp', cites: '2–7' }), 8, /→-intro/));
+  check('gallery: non-contiguous →-intro range', flagged(mutate('we2', 9, { cites: '1, 3–8' }), 9, /one range/));
+  check('gallery: citing self', flagged(mutate('we2', 5, { cites: '2, 5' }), 5, /itself/));
+  check('gallery: citing later line', flagged(mutate('we2', 5, { cites: '2, 6' }), 5, /comes later/));
+  check('gallery: wrong range end', flagged(mutate('we2', 9, { cites: '1–7' }), 9, /runs to line 8/));
+  check('gallery: ∨-use with only conclusions', flagged(mutate('we3', 6, { cites: '3, 5' }), 6, /both case boxes/));
+  check('gallery: →-use for closing', flagged(mutate('we3', 7, { rule: 'mp' }), 7, /→-intro/));
+  check('gallery: nested case boxes', flagged(mutate('we3', 4, { depth: 3 }), 6, /nested inside case 1/));
+  check('gallery: splitting an or', flagged({ goal: 'P', lines: [L('P ∨ Q', 'given', '', 0), L('P', 'orE', '1', 0)] }, 2, /splitting an “or”/));
+  check('gallery: ∧-use on an →', flagged({ goal: 'Q', lines: [L('P → Q', 'given', '', 0), L('P', 'andE', '1', 0)] }, 2, /main connective is →.*modus ponens/));
+  check('gallery: words instead of symbols', flagged(mutate('we3', 3, { stmt: 'Q v P' }), 3, /∨/));
+  check('gallery: ∨-use cases assume wrong sides', flagged(mutate('we3', 4, { stmt: 'R' }), 6, /two sides of line 1/));
+  check('scope: using a discharged line', flagged({ goal: 'P', lines: [L('P', 'assume', '', 1), L('P → P', 'impI', '1–1', 0), L('P', 'andE', '1', 0)] }, 3, /already closed/));
+  check('scope: deeper without assumption', flagged({ goal: 'P', lines: [L('P', 'given', '', 0), L('P', 'andE', '1', 1)] }, 2, /deeper than any open box/));
+  check('incomplete: open box reported', /still open/.test(checkProof('P → P', [L('P', 'assume', '', 1)]).status));
+
+  // 5. Truth tables: fallacies have counterexamples; valid forms don't.
+  VN_PRESETS.forEach((pr) => {
+    const prem = pr.p ? pr.p.split(',').map((s) => parse(s)) : [];
+    const tt = truthTable(prem, parse(pr.c));
+    const shouldBeValid = /valid\)|always true/.test(pr.label);
+    check('truth table: ' + pr.label, shouldBeValid ? tt.counterexamples === 0 : tt.counterexamples > 0);
+  });
+  check('affirming the consequent counterexample is P=F, Q=T', (() => {
+    const tt = truthTable([parse('P → Q'), parse('Q')], parse('P'));
+    const c = tt.rows.filter((r) => r.counter);
+    return c.length === 1 && c[0].env.P === false && c[0].env.Q === true;
+  })());
+
+  // 6. Hints are produced and say something sensible.
+  check('hint at start mentions main connective', /main connective/.test(hintFor(checkProof('(P ∨ Q) → (Q ∨ P)', [])).join(' ')));
+  check('hint inside case box suggests cases', /∨/.test(hintFor(checkProof('(P ∨ Q) → (Q ∨ P)', [L('P ∨ Q', 'assume', '', 1)])).join(' ')));
+  check('owe after assuming antecedent', (() => {
+    const st = proofState(checkProof('(P ∨ Q) → (Q ∨ P)', [L('P ∨ Q', 'assume', '', 1)]));
+    return eq(st.levels[1].f, parse('Q ∨ P'));
+  })());
+
+  // 7. Export format matches lessons.
+  const md = toMarkdown(EXAMPLES[2].goal, EXAMPLES[2].lines);
+  check('export has lesson header', md.includes('| # | Statement | Justification |'));
+  check('export ∨-use citation', md.includes('∨-use (cases), line 1, lines 2–3, lines 4–5'));
+  check('export →-intro discharge', md.includes('→-intro, lines 1–6 (discharge assumption 1)'));
+
+  return { pass, fail, lines: out };
+}
+
+/* =====================================================================
+   DOM helpers
+   ===================================================================== */
+function el(tag, attrs, children) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'text') e.textContent = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  if (children) for (const c of children) if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  return e;
+}
+
+// Replace ASCII shortcuts as you type, keeping the caret in place.
+function asciiInput(inp) {
+  const v = inp.value, pos = inp.selectionStart == null ? v.length : inp.selectionStart;
+  const left = normalizeAscii(v.slice(0, pos)), right = normalizeAscii(v.slice(pos));
+  if (left + right !== v) { inp.value = left + right; inp.setSelectionRange(left.length, left.length); }
+}
+
+let lastFormulaInput = null;
+document.addEventListener('focusin', (e) => {
+  if (e.target && e.target.matches && e.target.matches('input.formula')) lastFormulaInput = e.target;
+});
+function insertSymbol(sym) {
+  const inp = lastFormulaInput;
+  if (!inp || !document.body.contains(inp)) return;
+  const s = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+  const e = inp.selectionEnd == null ? s : inp.selectionEnd;
+  inp.value = inp.value.slice(0, s) + sym + inp.value.slice(e);
+  inp.setSelectionRange(s + sym.length, s + sym.length);
+  inp.focus();
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/* =====================================================================
+   Tab: Proof Checker
+   ===================================================================== */
+const Checker = (() => {
+  const KEY = 'proofPlayground.v1';
+  let state = { goal: '', lines: [], queue: [] };
+  let chk = null;
+  let linesEl, goalEl, statusEl, oweEl, haveEl, hintBox, exportBox, revealBtn;
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } }
+  function loadSaved() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && Array.isArray(s.lines)) state = { goal: s.goal || '', lines: s.lines, queue: s.queue || [] };
+    } catch (e) { /* ignore */ }
+  }
+
+  function autoDepth(i, rule) {
+    const prev = i > 0 ? (state.lines[i - 1].depth | 0) : 0;
+    if (rule === 'given') return 0;
+    if (rule === 'assume') return prev + 1;
+    if (RULE[rule] && RULE[rule].closes) return Math.max(0, prev - 1);
+    return prev;
+  }
+
+  function ruleSelect(ln, i) {
+    const sel = el('select', { 'aria-label': 'Rule for line ' + (i + 1) });
+    sel.appendChild(el('option', { value: '', text: '— rule —' }));
+    const groups = {};
+    RULES.forEach((r) => {
+      if (!groups[r.group]) { groups[r.group] = el('optgroup', { label: r.group }); sel.appendChild(groups[r.group]); }
+      groups[r.group].appendChild(el('option', { value: r.id, text: r.label }));
+    });
+    sel.value = ln.rule || '';
+    sel.addEventListener('change', () => {
+      ln.rule = sel.value;
+      if (!ln.manualDepth) ln.depth = autoDepth(i, ln.rule);
+      save(); render();
+      const row = linesEl.querySelector(`[data-i="${i}"] input.cites`);
+      if (row) row.focus();
+    });
+    return sel;
+  }
+
+  function rowEl(ln, i) {
+    const row = el('div', { class: 'pline' + (ln.rule === 'assume' ? ' assume' : ''), 'data-i': i });
+    row.appendChild(el('div', { class: 'num', text: String(i + 1) }));
+
+    const cell = el('div', { class: 'stmt-cell' });
+    for (let d = 0; d < (ln.depth | 0); d++) cell.appendChild(el('span', { class: 'bar', title: 'inside a box' }));
+    const stmt = el('input', { type: 'text', class: 'formula stmt', placeholder: 'statement', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Statement for line ' + (i + 1) });
+    stmt.value = ln.stmt || '';
+    stmt.addEventListener('input', () => { asciiInput(stmt); ln.stmt = stmt.value; save(); refresh(); });
+    stmt.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); row.querySelector('select').focus(); } });
+    cell.appendChild(stmt);
+    row.appendChild(cell);
+
+    row.appendChild(ruleSelect(ln, i));
+
+    const cites = el('input', { type: 'text', class: 'cites', placeholder: 'e.g. 2, 3', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Cited lines for line ' + (i + 1) });
+    cites.value = ln.cites || '';
+    cites.addEventListener('input', () => { ln.cites = cites.value.replace(/[-]/g, '–'); if (ln.cites !== cites.value) { const p = cites.selectionStart; cites.value = ln.cites; cites.setSelectionRange(p, p); } save(); refresh(); });
+    cites.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (i === state.lines.length - 1) addLine(); } });
+    row.appendChild(cites);
+
+    const ctrls = el('div', { class: 'ctrls' });
+    const btn = (txt, title, fn) => { const b = el('button', { class: 'btn small', title, 'aria-label': title, text: txt }); b.addEventListener('click', fn); ctrls.appendChild(b); };
+    btn('⇤', 'Move out one level', () => { ln.depth = Math.max(0, (ln.depth | 0) - 1); ln.manualDepth = true; save(); render(); });
+    btn('⇥', 'Move in one level', () => { ln.depth = (ln.depth | 0) + 1; ln.manualDepth = true; save(); render(); });
+    btn('↑', 'Move line up', () => { if (i > 0) { [state.lines[i - 1], state.lines[i]] = [state.lines[i], state.lines[i - 1]]; save(); render(); } });
+    btn('↓', 'Move line down', () => { if (i < state.lines.length - 1) { [state.lines[i + 1], state.lines[i]] = [state.lines[i], state.lines[i + 1]]; save(); render(); } });
+    btn('✕', 'Delete line', () => { state.lines.splice(i, 1); save(); render(); });
+    row.appendChild(ctrls);
+
+    row.appendChild(el('div', { class: 'mark' }));
+    row.appendChild(el('div', { class: 'pnote', text: ln.note || '' }));
+    row.appendChild(el('div', { class: 'pmsg' }));
+    return row;
+  }
+
+  function render() {
+    linesEl.innerHTML = '';
+    state.lines.forEach((ln, i) => linesEl.appendChild(rowEl(ln, i)));
+    revealBtn.classList.toggle('hidden', !state.queue.length);
+    revealBtn.textContent = `Reveal next line (${state.queue.length} left)`;
+    refresh();
+  }
+
+  function refresh() {
+    chk = checkProof(state.goal, state.lines);
+    state.lines.forEach((ln, i) => {
+      const row = linesEl.querySelector(`[data-i="${i}"]`);
+      if (!row) return;
+      const r = chk.lines[i];
+      const blank = !String(ln.stmt || '').trim() && !ln.rule;
+      const mark = row.querySelector('.mark');
+      mark.className = 'mark ' + (blank ? '' : r.ok ? 'ok' : 'no');
+      mark.textContent = blank ? '' : r.ok ? '✓' : '✗';
+      row.querySelector('.pmsg').textContent = blank ? '' : r.ok ? '' : r.msg;
+    });
+    statusEl.textContent = chk.status;
+    statusEl.className = 'pill ' + (chk.complete ? 'good' : chk.lines.some((r) => !r.ok) || chk.goalErr ? 'bad' : 'neutral');
+    renderOweHave();
+    hintBox.classList.add('hidden');
+    exportBox.classList.add('hidden');
+  }
+
+  function renderOweHave() {
+    oweEl.innerHTML = '';
+    haveEl.innerHTML = '';
+    if (!chk.goal) { oweEl.appendChild(el('div', { class: 'muted', text: 'Enter a goal.' })); return; }
+    const st = proofState(chk);
+    if (chk.complete) {
+      oweEl.appendChild(el('div', { class: 'owe-level' }, [el('span', { class: 'got', text: 'Nothing. The proof is complete ∎' })]));
+    } else {
+      st.levels.forEach((lv, k) => {
+        const div = el('div', { class: 'owe-level', style: `padding-left:${k * 0.8}rem` });
+        div.appendChild(el('span', { class: 'muted', text: lv.label + ': ' }));
+        div.appendChild(el('span', { class: 'mono', text: lv.f ? show(lv.f) : '?' }));
+        if (lv.got) div.appendChild(el('span', { class: 'got', text: `  ✓ on line ${lv.got}` }));
+        if (lv.how) div.appendChild(el('span', { class: 'how', text: lv.how }));
+        oweEl.appendChild(div);
+      });
+    }
+    if (!st.have.length) haveEl.appendChild(el('div', { class: 'muted', text: 'Nothing yet.' }));
+    st.have.forEach((h) => {
+      haveEl.appendChild(el('div', { class: 'have-item' + (h.ok ? '' : ' bad') }, [
+        el('span', { class: 'n', text: String(h.num) }), el('span', { class: 'mono', text: show(h.f) + (h.ok ? '' : '  ✗') }),
+      ]));
+    });
+  }
+
+  function addLine() {
+    const i = state.lines.length;
+    const depth = i > 0 ? (state.lines[i - 1].depth | 0) : 0;
+    state.lines.push({ stmt: '', rule: '', cites: '', depth, note: '' });
+    save(); render();
+    const inp = linesEl.querySelector(`[data-i="${i}"] input.stmt`);
+    if (inp) inp.focus();
+  }
+
+  function load(ex, mode) {
+    const copy = (ls) => ls.map((x) => ({ ...x, manualDepth: true }));
+    if (mode === 'finished') state = { goal: ex.goal, lines: copy(ex.lines), queue: [] };
+    else if (mode === 'step') state = { goal: ex.goal, lines: copy(ex.lines.slice(0, 1)), queue: copy(ex.lines.slice(1)) };
+    else state = { goal: ex.goal, lines: copy(ex.lines), queue: [] };
+    goalEl.value = state.goal;
+    save(); render();
+  }
+
+  function init() {
+    linesEl = document.getElementById('lines');
+    goalEl = document.getElementById('goal');
+    statusEl = document.getElementById('proof-status');
+    oweEl = document.getElementById('owe');
+    haveEl = document.getElementById('have');
+    hintBox = document.getElementById('hint-box');
+    exportBox = document.getElementById('export-box');
+    revealBtn = document.getElementById('btn-reveal');
+
+    loadSaved();
+    if (!state.goal && !state.lines.length) state.goal = '(P ∨ Q) → (Q ∨ P)';
+    goalEl.value = state.goal;
+    goalEl.addEventListener('input', () => { asciiInput(goalEl); state.goal = goalEl.value; save(); refresh(); });
+
+    document.querySelectorAll('#symbar button[data-sym]').forEach((b) => {
+      b.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the input
+      b.addEventListener('click', () => insertSymbol(b.dataset.sym));
+    });
+    document.getElementById('btn-add').addEventListener('click', addLine);
+    revealBtn.addEventListener('click', () => { if (state.queue.length) { state.lines.push(state.queue.shift()); save(); render(); } });
+    document.getElementById('btn-hint').addEventListener('click', () => {
+      const msgs = hintFor(chk);
+      hintBox.innerHTML = '';
+      hintBox.appendChild(el('h3', { text: 'Hint' }));
+      hintBox.appendChild(el('ul', null, msgs.map((m) => el('li', { text: m }))));
+      hintBox.classList.remove('hidden');
+    });
+    document.getElementById('btn-export').addEventListener('click', () => {
+      document.getElementById('export-text').value = toMarkdown(state.goal, state.lines);
+      document.getElementById('copy-msg').textContent = '';
+      exportBox.classList.remove('hidden');
+    });
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      const ta = document.getElementById('export-text');
+      const done = () => { document.getElementById('copy-msg').textContent = 'Copied.'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); document.execCommand('copy'); done(); });
+      else { ta.select(); document.execCommand('copy'); done(); }
+    });
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      if (state.lines.length && !confirm('Clear this proof?')) return;
+      state = { goal: '', lines: [], queue: [] };
+      goalEl.value = '';
+      save(); render();
+    });
+    render();
+  }
+
+  return { init, load, hasWork: () => state.lines.length > 0 };
+})();
+
+/* =====================================================================
+   Tab: Main Connective
+   ===================================================================== */
+const Connective = (() => {
+  let input, out;
+  function treeNode(f, isRoot) {
+    const li = el('li');
+    if (f.t === 'var' || f.t === 'bot') { li.appendChild(el('span', { class: 'mono', text: show(f) })); return li; }
+    li.appendChild(el('span', { class: 'op' + (isRoot ? ' main-op' : ''), text: SYM[f.t] }));
+    li.appendChild(el('span', { class: 'mono', text: ' ' + show(f) }));
+    const ul = el('ul');
+    ul.appendChild(treeNode(f.a, false));
+    if (f.b) ul.appendChild(treeNode(f.b, false));
+    li.appendChild(ul);
+    return li;
+  }
+  function update() {
+    out.innerHTML = '';
+    const src = input.value.trim();
+    if (!src) { out.appendChild(el('span', { class: 'muted', text: 'Type a statement above, or pick a preset.' })); return; }
+    let f;
+    try { f = parse(src); } catch (e) { out.appendChild(el('span', { class: 'verdict bad', text: statementError(src, e) })); return; }
+    const dl = el('dl', { class: 'result-grid' });
+    const row = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, [v])); };
+    row('Fully parenthesized', el('span', { class: 'mono', text: show(f, true) }));
+    row('Minimal parentheses', el('span', { class: 'mono', text: show(f, false) }));
+    const mc = f.t === 'var' || f.t === 'bot' ? null : SYM[f.t];
+    row('Main connective', el('b', { text: mc ? mc : (f.t === 'bot' ? 'none: ⊥ is a single symbol' : 'none: a single letter') }));
+    if (isBin(f)) row('Its two sides', el('span', { class: 'mono', text: `${show(f.a)}   and   ${show(f.b)}` }));
+    row('To prove it, start with', el('span', { text: INTRO_FOR[f.t] }));
+    out.appendChild(dl);
+    out.appendChild(el('h3', { text: 'Tree (the root is applied last)', style: 'margin-top:1rem' }));
+    out.appendChild(el('ul', { class: 'tree' }, [treeNode(f, true)]));
+  }
+  function init() {
+    input = document.getElementById('mc-input');
+    out = document.getElementById('mc-out');
+    const sel = document.getElementById('mc-preset');
+    MC_PRESETS.forEach((p, k) => sel.appendChild(el('option', { value: String(k), text: p.label })));
+    sel.addEventListener('change', () => { if (sel.value !== '') { input.value = MC_PRESETS[+sel.value].f; sel.value = ''; update(); } });
+    input.addEventListener('input', () => { asciiInput(input); update(); });
+    input.value = MC_PRESETS[0].f;
+    update();
+  }
+  return { init };
+})();
+
+/* =====================================================================
+   Tab: Valid or Not?
+   ===================================================================== */
+const ValidOrNot = (() => {
+  let pIn, cIn, out;
+  function update() {
+    out.innerHTML = '';
+    const ptext = pIn.value.trim(), ctext = cIn.value.trim();
+    if (!ctext) { out.appendChild(el('p', { class: 'muted', text: 'Enter a conclusion (and optionally premises).' })); return; }
+    let prem = [], concl;
+    try {
+      prem = ptext ? ptext.split(',').map((s) => s.trim()).filter(Boolean).map((s) => parse(s)) : [];
+      concl = parse(ctext);
+    } catch (e) { out.appendChild(el('p', { class: 'verdict bad', text: statementError(ptext + ' ' + ctext, e) })); return; }
+    const tt = truthTable(prem, concl);
+    if (tt.vars.length > 6) { out.appendChild(el('p', { class: 'verdict bad', text: 'Too many letters. Use at most 6.' })); return; }
+    const kind = prem.length ? 'argument' : 'statement';
+    if (tt.counterexamples === 0) {
+      out.appendChild(el('p', { class: 'verdict good', text: prem.length
+        ? '✓ Valid: no row makes every premise true and the conclusion false. A proof exists using the §1.4 rules.'
+        : '✓ Always true (a tautology): every row is T. A proof exists using the §1.4 rules.' }));
+    } else {
+      out.appendChild(el('p', { class: 'verdict bad', text: `✗ Not valid: ${tt.counterexamples} counterexample row${tt.counterexamples > 1 ? 's' : ''} (highlighted)${prem.length ? ', where every premise is true but the conclusion is false' : ', where the statement is false'}. So no proof of this ${kind} can exist.` }));
+    }
+    const table = el('table', { class: 'truth' });
+    const head = el('tr');
+    tt.vars.forEach((v) => head.appendChild(el('th', { text: v })));
+    prem.forEach((p, k) => head.appendChild(el('th', { class: k === 0 ? 'sep' : '', text: show(p) })));
+    head.appendChild(el('th', { class: 'sep', text: (prem.length ? '⊢ ' : '') + show(concl) }));
+    table.appendChild(head);
+    tt.rows.forEach((r) => {
+      const tr = el('tr', { class: r.counter ? 'counter' : '' });
+      const cell = (b, cls) => el('td', { class: (b ? 't' : 'f') + (cls ? ' ' + cls : ''), text: b ? 'T' : 'F' });
+      tt.vars.forEach((v) => tr.appendChild(cell(r.env[v])));
+      r.prem.forEach((b, k) => tr.appendChild(cell(b, k === 0 ? 'sep' : '')));
+      tr.appendChild(cell(r.concl, 'sep'));
+      table.appendChild(tr);
+    });
+    out.appendChild(table);
+  }
+  function init() {
+    pIn = document.getElementById('vn-premises');
+    cIn = document.getElementById('vn-concl');
+    out = document.getElementById('vn-out');
+    const sel = document.getElementById('vn-preset');
+    VN_PRESETS.forEach((p, k) => sel.appendChild(el('option', { value: String(k), text: p.label })));
+    sel.addEventListener('change', () => {
+      if (sel.value === '') return;
+      const p = VN_PRESETS[+sel.value];
+      pIn.value = p.p; cIn.value = p.c; sel.value = '';
+      update();
+    });
+    [pIn, cIn].forEach((x) => x.addEventListener('input', () => { asciiInput(x); update(); }));
+    pIn.value = VN_PRESETS[1].p; cIn.value = VN_PRESETS[1].c;
+    update();
+  }
+  return { init };
+})();
+
+/* =====================================================================
+   Tab: Examples & Exercises
+   ===================================================================== */
+const Examples = (() => {
+  function init() {
+    const list = document.getElementById('example-list');
+    EXAMPLES.forEach((ex) => {
+      const card = el('div', { class: 'card' });
+      card.appendChild(el('div', { class: 'tag', text: ex.tag }));
+      card.appendChild(el('h3', { text: ex.title, style: 'margin:0' }));
+      card.appendChild(el('div', { class: 'claim', text: ex.goal + (ex.lines.some((l) => l.rule === 'given') ? '   (with givens)' : '') }));
+      card.appendChild(el('p', { text: ex.blurb }));
+      const btns = el('div', { class: 'btns' });
+      const go = (label, mode, primary) => {
+        const b = el('button', { class: 'btn small' + (primary ? ' primary' : ''), text: label });
+        b.addEventListener('click', () => {
+          if (Checker.hasWork() && !confirm('Replace the proof currently in the checker?')) return;
+          Checker.load(ex, mode);
+          activateTab('checker');
+        });
+        btns.appendChild(b);
+      };
+      if (ex.kind === 'worked') { go('Step through', 'step', true); go('Load finished', 'finished'); }
+      else go(ex.kind === 'exercise' ? 'Start' : 'Load drill', 'blank', true);
+      card.appendChild(btns);
+      list.appendChild(card);
+    });
+  }
+  return { init };
+})();
+
+/* =====================================================================
+   Tabs, self-test, boot
+   ===================================================================== */
+const TAB_NAMES = ['checker', 'connective', 'valid', 'examples'];
+function activateTab(name) {
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('main .panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+}
+function initTabs() {
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab)));
+  const initial = (location.hash || '').replace('#', '');
+  if (TAB_NAMES.includes(initial)) activateTab(initial);
+}
+
+function runSelfTest() {
+  const r = runSelfTestCore();
+  // DOM checks: every tab rendered something.
+  const extra = [];
+  const check = (name, cond) => { if (cond) { r.pass++; extra.push('PASS: ' + name); } else { r.fail++; extra.push('FAIL: ' + name); } };
+  check('examples tab rendered all cards', document.querySelectorAll('#example-list .card').length === EXAMPLES.length);
+  check('main connective tab rendered a tree', !!document.querySelector('#mc-out ul.tree'));
+  check('valid-or-not tab rendered a table', !!document.querySelector('#vn-out table.truth'));
+  check('rule dropdowns list every rule', (() => {
+    const s = document.querySelector('#lines select');
+    return !s || s.querySelectorAll('option').length === RULES.length + 1;
+  })());
+  const summary = `${r.pass} passed, ${r.fail} failed`;
+  const outEl = document.getElementById('selftest-output');
+  outEl.hidden = false;
+  outEl.textContent = r.lines.concat(extra, ['---', summary]).join('\n');
+  document.body.setAttribute('data-selftest-status', r.fail === 0 ? 'pass' : 'fail');
+  document.body.setAttribute('data-selftest-summary', summary);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initTabs();
+  Checker.init();
+  Connective.init();
+  ValidOrNot.init();
+  Examples.init();
+  if (location.search.includes('selftest')) runSelfTest();
+});
+</script>
+</body>
+</html>

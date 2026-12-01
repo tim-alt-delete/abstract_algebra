@@ -7,6 +7,9 @@ Format: paper proofs first (plain English + numbered justification tables),
 Lean versions added later once the logic is solid. One lesson at a time —
 do the exercises at the end of a lesson before moving to the next.
 
+**Playground:** [`web/proof-playground.html`](../web/proof-playground.html)
+is an interactive checker for Lesson 1's proof tables. Open it in a browser.
+
 ## Roadmap
 
 1. [Propositional logic](./01-propositional-logic.md) — what a proof is, and
