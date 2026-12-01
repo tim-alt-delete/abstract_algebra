@@ -290,18 +290,18 @@ steps are marked.
 
 | # | Statement | Justification | Have | Owe |
 |---|---|---|---|---|
-| 1 | ∀x, (P(x) → Q(x)) ∧ ∀x, (P(x) → R(x)) | Assumption (to prove the main →) | line 1 | ∀x, (P(x) → (Q(x) ∧ R(x))) |
-| 2 | ∀x, (P(x) → Q(x)) | ∧-use on line 1 | + line 2 | same |
-| 3 | ∀x, (P(x) → R(x)) | ∧-use on line 1 | + line 3 | same |
-| 4 | **let a be arbitrary** | ∀-intro setup (to prove P(a) → (Q(a) ∧ R(a)), for *every* a) | + line 4 | P(a) → (Q(a) ∧ R(a)) |
-| 5 | · P(a) → Q(a) | **∀-use on line 2**, at a | + line 5 | same |
-| 6 | · P(a) → R(a) | **∀-use on line 3**, at a | + line 6 | same |
-| 7 | · · P(a) | Assumption (to prove Q(a) ∧ R(a)) | + line 7 | Q(a) ∧ R(a) |
-| 8 | · · Q(a) | Modus ponens, lines 5 and 7 | + line 8 | same |
-| 9 | · · R(a) | Modus ponens, lines 6 and 7 | + line 9 | same |
-| 10 | · · Q(a) ∧ R(a) | ∧-intro, lines 8 and 9 | + line 10 | goal of innermost scope reached |
-| 11 | · P(a) → (Q(a) ∧ R(a)) | →-intro, lines 7–10 (discharge assumption 7) | + line 11 | same |
-| 12 | ∀x, (P(x) → (Q(x) ∧ R(x))) | **∀-intro, lines 4–11** (a was arbitrary) | + line 12 | [original →] |
+| 1 | · ∀x, (P(x) → Q(x)) ∧ ∀x, (P(x) → R(x)) | Assumption (to prove the main →) | line 1 | ∀x, (P(x) → (Q(x) ∧ R(x))) |
+| 2 | · ∀x, (P(x) → Q(x)) | ∧-use on line 1 | + line 2 | same |
+| 3 | · ∀x, (P(x) → R(x)) | ∧-use on line 1 | + line 3 | same |
+| 4 | · · **let a be arbitrary** | ∀-intro setup (to prove P(a) → (Q(a) ∧ R(a)), for *every* a) | + line 4 | P(a) → (Q(a) ∧ R(a)) |
+| 5 | · · P(a) → Q(a) | **∀-use on line 2**, at a | + line 5 | same |
+| 6 | · · P(a) → R(a) | **∀-use on line 3**, at a | + line 6 | same |
+| 7 | · · · P(a) | Assumption (to prove Q(a) ∧ R(a)) | + line 7 | Q(a) ∧ R(a) |
+| 8 | · · · Q(a) | Modus ponens, lines 5 and 7 | + line 8 | same |
+| 9 | · · · R(a) | Modus ponens, lines 6 and 7 | + line 9 | same |
+| 10 | · · · Q(a) ∧ R(a) | ∧-intro, lines 8 and 9 | + line 10 | goal of innermost scope reached |
+| 11 | · · P(a) → (Q(a) ∧ R(a)) | →-intro, lines 7–10 (discharge assumption 7) | + line 11 | same |
+| 12 | · ∀x, (P(x) → (Q(x) ∧ R(x))) | **∀-intro, lines 4–11** (a was arbitrary) | + line 12 | [original →] |
 | 13 | [original claim] | →-intro, lines 1–12 (discharge assumption 1) | — | done |
 
 Two things to check against §2.6–2.7:
@@ -328,13 +328,13 @@ analogy.)
 
 | # | Statement | Justification | Have | Owe |
 |---|---|---|---|---|
-| 1 | ∃x, (P(x) ∧ Q(x)) | Assumption (to prove the →) | line 1 | ∃x, P(x) ∧ ∃x, Q(x) |
-| 2 | let c be such that P(c) ∧ Q(c) | ∃-use on line 1 (c fresh) | + line 2 | same |
-| 3 | P(c) | ∧-use on line 2 | + line 3 | same |
-| 4 | Q(c) | ∧-use on line 2 | + line 4 | same |
-| 5 | ∃x, P(x) | ∃-intro, line 3 (witness c) | + line 5 | ∃x, Q(x) |
-| 6 | ∃x, Q(x) | ∃-intro, line 4 (witness c) | + line 6 | both halves reached |
-| 7 | ∃x, P(x) ∧ ∃x, Q(x) | ∧-intro, lines 5 and 6 | + line 7 | goal reached |
+| 1 | · ∃x, (P(x) ∧ Q(x)) | Assumption (to prove the →) | line 1 | ∃x, P(x) ∧ ∃x, Q(x) |
+| 2 | · let c be such that P(c) ∧ Q(c) | ∃-use on line 1 (c fresh) | + line 2 | same |
+| 3 | · P(c) | ∧-use on line 2 | + line 3 | same |
+| 4 | · Q(c) | ∧-use on line 2 | + line 4 | same |
+| 5 | · ∃x, P(x) | ∃-intro, line 3 (witness c) | + line 5 | ∃x, Q(x) |
+| 6 | · ∃x, Q(x) | ∃-intro, line 4 (witness c) | + line 6 | both halves reached |
+| 7 | · ∃x, P(x) ∧ ∃x, Q(x) | ∧-intro, lines 5 and 6 | + line 7 | goal reached |
 | 8 | [original claim] | →-intro, lines 1–7 (discharge assumption 1) | — | done |
 
 ### The converse is false — a counterexample
@@ -449,13 +449,13 @@ All 8 checks from Lesson 1 still apply. Add these for quantifiers:
 
    | # | Statement | (broken) Justification |
    |---|---|---|
-   | 1 | ∀x, (R(x) → ∃y, Q(x, y)) | Assumption |
-   | 2 | let x be arbitrary | ∀-intro setup, to prove R(x) → ∃y, Q(x, y) |
-   | 3 | · R(x) → ∃y, Q(x, y) | ∀-use on line 1, at x |
-   | 4 | · · R(x) | Assumption, to prove ∃y, Q(x, y) |
-   | 5 | · · ∃y, Q(x, y) | Modus ponens, lines 3 and 4 |
-   | 6 | · · let x be such that Q(x, x) | ∃-use on line 5 |
-   | 7 | · · Q(x, x) | restated from line 6 |
+   | 1 | · ∀x, (R(x) → ∃y, Q(x, y)) | Assumption |
+   | 2 | · · let x be arbitrary | ∀-intro setup, to prove R(x) → ∃y, Q(x, y) |
+   | 3 | · · R(x) → ∃y, Q(x, y) | ∀-use on line 1, at x |
+   | 4 | · · · R(x) | Assumption, to prove ∃y, Q(x, y) |
+   | 5 | · · · ∃y, Q(x, y) | Modus ponens, lines 3 and 4 |
+   | 6 | · · · let x be such that Q(x, x) | ∃-use on line 5 |
+   | 7 | · · · Q(x, x) | restated from line 6 |
 
 9. **Connect to sets.** Using §2.12, write `A ∩ B ≠ ∅` as a fully quantified
    statement, and write its negation (§2.8) as a fully quantified statement.

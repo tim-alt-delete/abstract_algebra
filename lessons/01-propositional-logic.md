@@ -228,7 +228,12 @@ what you have now is "P → Q", not "P". You can't use P again afterward.
 
 That's why written proofs use indentation or phrases like "Suppose… Then…
 Hence P → Q." The indentation marks where the assumption is in effect. In
-the tables in this lesson, lines inside an open assumption get a `·` marker.
+the tables in this lesson, **each line gets one `·` for every box it is
+inside**. The assumption that opens a box is inside that box, so it gets the
+new `·` too. A line inside two boxes gets `· ·`. The line that closes a box
+(for example with →-intro) has one fewer `·` than the lines inside it. A line
+with no `·` is outside every box, and the last line of a finished proof
+always has none.
 
 ```
 1. Assume P.                       ┐ P available here
@@ -313,13 +318,13 @@ left side and derive the right side.**
 
 | # | Statement | Justification |
 |---|---|---|
-| 1 | (P → Q) ∧ (Q → R) | Assumption (to prove the outer →) |
-| 2 | P → Q | ∧-use on 1 |
-| 3 | Q → R | ∧-use on 1 |
-| 4 | · P | Assumption (to prove P → R) |
-| 5 | · Q | Modus ponens, 2 and 4 |
-| 6 | · R | Modus ponens, 3 and 5 |
-| 7 | P → R | →-intro, lines 4–6 (discharge assumption 4) |
+| 1 | · (P → Q) ∧ (Q → R) | Assumption (to prove the outer →) |
+| 2 | · P → Q | ∧-use on 1 |
+| 3 | · Q → R | ∧-use on 1 |
+| 4 | · · P | Assumption (to prove P → R) |
+| 5 | · · Q | Modus ponens, 2 and 4 |
+| 6 | · · R | Modus ponens, 3 and 5 |
+| 7 | · P → R | →-intro, lines 4–6 (discharge assumption 4) |
 | 8 | (P → Q) ∧ (Q → R) → (P → R) | →-intro, lines 1–7 (discharge assumption 1) |
 
 Note on the table's columns: the **Statement** column always holds the bare
@@ -347,14 +352,14 @@ derive the right side.
 
 | # | Statement | Justification | Have (after this line) | Owe |
 |---|---|---|---|---|
-| 1 | (P → Q) ∧ (P → R) | Assumption (to prove the main →) | line 1 | P → (Q ∧ R) |
-| 2 | · P | Assumption (to prove P → (Q ∧ R)) | lines 1, 2 | Q ∧ R |
-| 3 | · P → Q | ∧-use on line 1 | + line 3 | Q ∧ R |
-| 4 | · P → R | ∧-use on line 1 | + line 4 | Q ∧ R |
-| 5 | · Q | Modus ponens, lines 2 and 3 | + line 5 | Q ∧ R (half done) |
-| 6 | · R | Modus ponens, lines 2 and 4 | + line 6 | Q ∧ R (both halves) |
-| 7 | · Q ∧ R | ∧-intro, lines 5 and 6 | + line 7 | goal of inner scope reached |
-| 8 | P → (Q ∧ R) | →-intro, lines 2–7 (discharge assumption 2) | lines 1, 8 | [(P → Q) ∧ (P → R)] → [P → (Q ∧ R)] |
+| 1 | · (P → Q) ∧ (P → R) | Assumption (to prove the main →) | line 1 | P → (Q ∧ R) |
+| 2 | · · P | Assumption (to prove P → (Q ∧ R)) | lines 1, 2 | Q ∧ R |
+| 3 | · · P → Q | ∧-use on line 1 | + line 3 | Q ∧ R |
+| 4 | · · P → R | ∧-use on line 1 | + line 4 | Q ∧ R |
+| 5 | · · Q | Modus ponens, lines 2 and 3 | + line 5 | Q ∧ R (half done) |
+| 6 | · · R | Modus ponens, lines 2 and 4 | + line 6 | Q ∧ R (both halves) |
+| 7 | · · Q ∧ R | ∧-intro, lines 5 and 6 | + line 7 | goal of inner scope reached |
+| 8 | · P → (Q ∧ R) | →-intro, lines 2–7 (discharge assumption 2) | lines 1, 8 | [(P → Q) ∧ (P → R)] → [P → (Q ∧ R)] |
 | 9 | [(P → Q) ∧ (P → R)] → [P → (Q ∧ R)] | →-intro, lines 1–8 (discharge assumption 1) | — | done |
 
 Line 9 matches the original claim exactly and no assumptions remain open, so
@@ -389,12 +394,12 @@ closes **two** sub-proofs instead of one.
 
 | # | Statement | Justification |
 |---|---|---|
-| 1 | P ∨ Q | Assumption (to prove the main →) |
-| 2 | · P | Assumption (case 1 of cases on line 1) |
-| 3 | · Q ∨ P | ∨-intro, line 2 |
-| 4 | · Q | Assumption (case 2 of cases on line 1) |
-| 5 | · Q ∨ P | ∨-intro, line 4 |
-| 6 | Q ∨ P | ∨-use (cases), line 1, lines 2–3, lines 4–5 |
+| 1 | · P ∨ Q | Assumption (to prove the main →) |
+| 2 | · · P | Assumption (case 1 of cases on line 1) |
+| 3 | · · Q ∨ P | ∨-intro, line 2 |
+| 4 | · · Q | Assumption (case 2 of cases on line 1) |
+| 5 | · · Q ∨ P | ∨-intro, line 4 |
+| 6 | · Q ∨ P | ∨-use (cases), line 1, lines 2–3, lines 4–5 |
 | 7 | (P ∨ Q) → (Q ∨ P) | →-intro, lines 1–6 (discharge assumption 1) |
 
 **The case boxes are siblings, not nested.** Case 2 does not have access to

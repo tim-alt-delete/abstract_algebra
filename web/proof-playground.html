@@ -205,7 +205,8 @@
       it <b>cites</b> (e.g. <code>2, 3</code> or <code>1, 2&ndash;3, 4&ndash;5</code>). An <b>Assumption</b> opens a box
       one level deeper. &rarr;-intro, &not;-intro and &or;-use close boxes. The level is set for you when you pick a rule,
       and you can change it with <b>&#8676;</b> / <b>&#8677;</b>. For example, use &#8676; to start case 2 beside
-      case 1 instead of inside it. Each vertical bar is one open box. Unlike the lesson tables, the outermost box gets a bar too.</p>
+      case 1 instead of inside it. Each vertical bar is one open box, the same as one <code>·</code> in the lesson
+      tables.</p>
 
     <div class="goal-row">
       <label>Goal <input type="text" id="goal" class="formula" placeholder="e.g. (P ∨ Q) → (Q ∨ P)" autocomplete="off" spellcheck="false"></label>
@@ -254,6 +255,7 @@
     <h2>Main Connective</h2>
     <p class="help">Type a statement to see how &sect;1.3's precedence groups it: fully parenthesized, as a tree,
       and with its main connective. The main connective tells you which intro rule starts the proof.</p>
+    <div class="symbar-slot"></div>
     <div class="inline-inputs">
       <input type="text" id="mc-input" class="formula" placeholder="e.g. P ∧ Q → R ∨ S" autocomplete="off" spellcheck="false">
       <select id="mc-preset"><option value="">Presets…</option></select>
@@ -267,6 +269,7 @@
     <p class="help">An argument is <b>invalid</b> if some row makes every premise true and the conclusion false
       (&sect;1.8). Those rows are highlighted. Leave the premises empty to test whether a single statement is
       always true.</p>
+    <div class="symbar-slot"></div>
     <div class="inline-inputs">
       <input type="text" id="vn-premises" class="formula" placeholder="premises, comma-separated: P → Q, Q" autocomplete="off" spellcheck="false">
       <span class="mono" style="font-size:1.2rem;">⊢</span>
@@ -343,6 +346,7 @@ function tokenize(src) {
       if (i + 1 < s.length && /[A-Za-z]/.test(s[i + 1])) throw new ParseError('Variables are single capital letters (P, Q, R, …).');
       toks.push({ t: 'var', v: c }); i++; continue;
     }
+    if (/[a-z]/.test(c)) throw new ParseError(`Variables are capital letters: write ${c.toUpperCase()}, not ${c}.`);
     throw new ParseError(`Unexpected character “${c}”.`);
   }
   return toks;
@@ -446,6 +450,7 @@ function truthTable(premises, concl) {
   varsOf(concl, set);
   const vars = Array.from(set).sort();
   const n = vars.length;
+  if (n > 6) return { vars, rows: [], counterexamples: 0, tooMany: true };
   const rows = [];
   for (let m = 0; m < (1 << n); m++) {
     const env = {};
@@ -477,7 +482,7 @@ const RULE = Object.fromEntries(RULES.map((r) => [r.id, r]));
 
 /* ---------- Cites: "2, 3", "1, 2–3, 4–5", "lines 2 and 3" ---------- */
 function parseCites(text) {
-  let s = String(text || '').replace(/[–—]/g, '-').replace(/\band\b/gi, ',').replace(/\blines?\b|\bl\./gi, ' ').trim();
+  let s = String(text || '').replace(/\([^)]*\)/g, ' ').replace(/[–—]/g, '-').replace(/\band\b/gi, ',').replace(/\blines?\b|\bl\./gi, ' ').trim();
   if (!s) return { items: [] };
   if (/[^0-9,\s-]/.test(s)) return { error: 'Cites should be line numbers and ranges, like “2, 3” or “1, 2–3, 4–5”. The rule name goes in the Rule column.' };
   const parts = s.replace(/\s*-\s*/g, '-').split(/[\s,]+/).filter(Boolean);
@@ -572,7 +577,13 @@ function checkProof(goalText, lines) {
     const ln = lines[i], f = R[i].f, rule = ln.rule;
     const pc = parseCites(ln.cites);
     if (pc.error) return fail(i, pc.error);
-    const items = pc.items;
+    let items = pc.items;
+    if (RULE[rule] && RULE[rule].closes) {
+      items = items.map((x) => {
+        const bx = x.k === 'line' ? out.boxAt[x.a - 1] : null;
+        return bx && bx.end === bx.start && !out.scope[i].includes(bx.start) ? { k: 'range', a: x.a, b: x.a } : x;
+      });
+    }
     const L = items.filter((x) => x.k === 'line');
     const G = items.filter((x) => x.k === 'range');
     if (!rule) return fail(i, 'Pick the rule that justifies this line.');
@@ -796,8 +807,11 @@ function proofState(chk) {
     const A = chk.lines[s].f;
     let next = null, how = '', kind = '';
     if (owe && A) {
-      if (owe.t === 'imp' && eq(owe.a, A)) { next = owe.b; kind = 'imp'; how = `line ${s + 1} assumed the antecedent, so now you owe the consequent`; }
-      else if (owe.t === 'not' && eq(owe.a, A)) { next = Bot; kind = 'not'; how = `line ${s + 1} assumed ${show(A)} to prove ${show(owe)}, so now you owe ⊥`; }
+      const parts = owe.t === 'and' || owe.t === 'or' ? [owe.a, owe.b] : owe.t === 'iff' ? [Imp(owe.a, owe.b), Imp(owe.b, owe.a)] : [];
+      const sub = [owe, ...parts].find((c) => (c.t === 'imp' || c.t === 'not') && eq(c.a, A));
+      const part = sub && sub !== owe ? ` (to prove ${show(sub)}, part of ${show(owe)})` : '';
+      if (sub && sub.t === 'imp') { next = sub.b; kind = 'imp'; how = `line ${s + 1} assumed the antecedent${part}, so now you owe the consequent`; }
+      else if (sub && sub.t === 'not') { next = Bot; kind = 'not'; how = `line ${s + 1} assumed ${show(A)} to prove ${show(sub)}${part ? ', part of ' + show(owe) : ''}, so now you owe ⊥`; }
       else {
         const box = chk.boxAt[s];
         let caseOf = 0;
@@ -1111,6 +1125,16 @@ function runSelfTestCore() {
   check('scope: deeper without assumption', flagged({ goal: 'P', lines: [L('P', 'given', '', 0), L('P', 'andE', '1', 1)] }, 2, /deeper than any open box/));
   check('incomplete: open box reported', /still open/.test(checkProof('P → P', [L('P', 'assume', '', 1)]).status));
 
+  check('lowercase letter message', /capital letters: write P/.test(statementError('p', (() => { try { parse('p'); } catch (e) { return e; } })())));
+  check('cites ignore lesson-style notes', checkProof('(P ∨ Q) → (Q ∨ P)', EXAMPLES[2].lines.map((x, k) => (k === 6 ? { ...x, cites: '1–6 (discharge assumption 1)' } : x))).complete);
+  check('one-line box cited by its number', checkProof('P → P', [L('P', 'assume', '', 1), L('P → P', 'impI', '1', 0)]).complete);
+  check('owe follows a side of an ∧ goal', (() => {
+    const st = proofState(checkProof('(P → Q) ∧ (R → R)', [L('Q', 'given', '', 0), L('P', 'assume', '', 1)]));
+    return eq(st.levels[1].f, V('Q')) && st.levels[1].got === 1;
+  })());
+  check('owe follows a direction of an ↔ goal', eq(proofState(checkProof('P ↔ Q', [L('Q', 'assume', '', 1)])).levels[1].f, V('P')));
+  check('huge truth table refused, not computed', truthTable([], parse('A ∧ B ∧ C ∧ D ∧ E ∧ F ∧ G ∧ H ∧ I ∧ J ∧ K ∧ M ∧ N ∧ O ∧ P ∧ Q ∧ R ∧ S ∧ T ∧ U')).tooMany === true);
+
   // 5. Truth tables: fallacies have counterexamples; valid forms don't.
   VN_PRESETS.forEach((pr) => {
     const prem = pr.p ? pr.p.split(',').map((s) => parse(s)) : [];
@@ -1342,7 +1366,13 @@ const Checker = (() => {
     goalEl.value = state.goal;
     goalEl.addEventListener('input', () => { asciiInput(goalEl); state.goal = goalEl.value; save(); refresh(); });
 
-    document.querySelectorAll('#symbar button[data-sym]').forEach((b) => {
+    const bar = document.getElementById('symbar');
+    document.querySelectorAll('.symbar-slot').forEach((slot) => {
+      const copy = bar.cloneNode(true);
+      copy.removeAttribute('id');
+      slot.replaceWith(copy);
+    });
+    document.querySelectorAll('.symbar button[data-sym]').forEach((b) => {
       b.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the input
       b.addEventListener('click', () => insertSymbol(b.dataset.sym));
     });
@@ -1440,7 +1470,7 @@ const ValidOrNot = (() => {
       concl = parse(ctext);
     } catch (e) { out.appendChild(el('p', { class: 'verdict bad', text: statementError(ptext + ' ' + ctext, e) })); return; }
     const tt = truthTable(prem, concl);
-    if (tt.vars.length > 6) { out.appendChild(el('p', { class: 'verdict bad', text: 'Too many letters. Use at most 6.' })); return; }
+    if (tt.tooMany) { out.appendChild(el('p', { class: 'verdict bad', text: `Too many letters (${tt.vars.length}). Use at most 6.` })); return; }
     const kind = prem.length ? 'argument' : 'statement';
     if (tt.counterexamples === 0) {
       out.appendChild(el('p', { class: 'verdict good', text: prem.length
