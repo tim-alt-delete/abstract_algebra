@@ -113,14 +113,29 @@ rules, and each rule has a **name** you cite in a justification:
 - **Use / eliminate (takes the connective apart):** what you may conclude
   once you have it
 
-| Connective | To **prove** it (intro) | Rule name | To **use** it (elim) | Rule name | Cites |
-|---|---|---|---|---|---|
-| **P ∧ Q** | Prove P. Prove Q. | ∧-intro | From P ∧ Q, conclude P. Or conclude Q. | ∧-use (∧-elim) | 2 lines → ∧-intro; 1 line → ∧-use |
-| **P → Q** | **Assume P**, then derive Q. | →-intro | From P → Q **and** P, conclude Q. | **Modus ponens** (→-use) | the whole sub-proof (a range) → →-intro; 2 lines → modus ponens |
-| **P ∨ Q** | Prove P. **Or** prove Q. | ∨-intro | **Cases:** if P lets you derive R, and Q lets you derive R, then from P ∨ Q conclude R. | ∨-use (cases) | 1 line → ∨-intro; the disjunction plus 2 sub-proofs → cases |
-| **¬P** | **Assume P**, then derive a contradiction. | ¬-intro | From P and ¬P, you have a contradiction. | ¬-use | a sub-proof ending in contradiction → ¬-intro; 2 lines → ¬-use |
-| **P ↔ Q** | Prove P → Q. Prove Q → P. | ↔-intro | From P ↔ Q and P, conclude Q (and the other way). | ↔-use | 2 lines (the two →'s) → ↔-intro; 2 lines → ↔-use |
-| **Contradiction** | Derive some R and ¬R. | — | From a contradiction, conclude anything. | ex falso | 2 lines → either direction |
+**To prove each connective (intro rules)** — what you must do to build a
+statement of this form:
+
+| Connective | To **prove** it | Rule name | Cites |
+|---|---|---|---|
+| **P ∧ Q** | Prove P. Prove Q. | ∧-intro | 2 lines |
+| **P → Q** | **Assume P**, then derive Q. | →-intro | the whole sub-proof (a range) |
+| **P ∨ Q** | Prove P. **Or** prove Q. | ∨-intro | 1 line |
+| **¬P** | **Assume P**, then derive a contradiction. | ¬-intro | a sub-proof ending in contradiction |
+| **P ↔ Q** | Prove P → Q. Prove Q → P. | ↔-intro | 2 lines (the two →'s) |
+| **Contradiction** | Derive some R and ¬R. | — | 2 lines |
+
+**To use each connective (elim rules)** — what you may conclude once you
+already have it:
+
+| Connective | To **use** it | Rule name | Cites |
+|---|---|---|---|
+| **P ∧ Q** | Conclude P. Or conclude Q. | ∧-use (∧-elim) | 1 line |
+| **P → Q** | From P → Q **and** P, conclude Q. | **Modus ponens** (→-use) | 2 lines |
+| **P ∨ Q** | **Cases:** if P lets you derive R, and Q lets you derive R, then from P ∨ Q conclude R. | ∨-use (cases) | the disjunction plus 2 sub-proofs |
+| **¬P** | From P and ¬P, you have a contradiction. | ¬-use | 2 lines |
+| **P ↔ Q** | From P ↔ Q and P, conclude Q (and the other way). | ↔-use | 2 lines |
+| **Contradiction** | From a contradiction, conclude anything. | ex falso | 2 lines |
 
 Memorize the pattern, not just the table: **every connective has exactly one
 intro rule (builds it) and one use rule (takes it apart)**, and they are
