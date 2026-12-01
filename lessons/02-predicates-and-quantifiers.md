@@ -318,7 +318,7 @@ exactly:
 
 > If A ⊆ B and A ⊆ C, then A ⊆ B ∩ C.
 
-(This was previewed, without quantifiers, back in Lesson 1 §1.11 — now you
+(This was previewed, without quantifiers, back in Lesson 1 §1.12 — now you
 have the actual rules that make it a complete proof rather than an
 analogy.)
 
@@ -368,7 +368,7 @@ to be the same number.
 
 ## 2.12 Connection to sets
 
-With the rules from this lesson, the set operations from §1.11 become fully
+With the rules from this lesson, the set operations from §1.12 become fully
 precise, quantified statements rather than previews:
 
 | Set statement | Fully quantified form |

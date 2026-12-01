@@ -146,6 +146,15 @@ unpacks an implication using one more fact. If you're not sure which one you
 need, ask: *am I building this connective, or do I already have it and want
 to use it?*
 
+**A quick test for any line you're unsure about:** is the connective **new**
+on this line — did it not appear in any earlier line you're citing? Then
+it's an **intro** rule. Or did you start from an earlier line that already
+had the connective, and the result has it removed or reduced? Then it's a
+**use** rule. For example, in a line justified "→-intro, lines 1–6", the →
+is new — it didn't exist on line 1 by itself. In a line justified "∨-use,
+line 1, …", the ∨ from line 1 is gone from the conclusion — it's been used
+up, not built.
+
 A few more points to notice:
 
 - **The proof of a statement follows the shape of the statement.** To prove
@@ -226,9 +235,15 @@ close the outer one while the inner one is still open.
 
 **Discharging a line does not remove it from the proof.** It only means you
 can't *use* it as a bare fact afterward. The lines are still there, and
-→-intro's justification must cite **the entire sub-proof it packages up**,
-as a range from the assumption to the conclusion — including any further
-nested assumptions inside it. For example, if assumption 1 contains a nested
+**any rule that closes an assumption must cite the entire sub-proof it
+packages up**, as a range from the assumption to the conclusion — including
+any further nested assumptions inside it. This applies to every rule in
+§1.4's intro table whose "Cites" column says "a range" or "a sub-proof":
+→-intro, ¬-intro, and ∨-use (which closes **two** sub-proofs at once, so it
+cites two ranges, plus the disjunction line that licensed the cases in the
+first place).
+
+For example, if assumption 1 contains a nested
 assumption 2 that gets discharged at line 7, and the outer goal is reached
 at line 8, then closing assumption 1 cites **lines 1–8**, not "1, 3–8" —
 line 2 is part of the block being packaged, even though it was already
@@ -352,7 +367,66 @@ next to the fix and why.
 | 8 | Justification: "Modus ponens, lines 2 and 7" | Modus ponens never produces a new →, and it only ever cites two lines, not a whole sub-proof (§1.4, §1.7) | `→-intro, lines 2–7 (discharge assumption 2)` |
 | 9 | Justification: "→-intro, lines 1, 3–8" | Range isn't contiguous — discharging assumption 2 at line 8 doesn't remove line 2 from the block being packaged (§1.6) | `→-intro, lines 1–8 (discharge assumption 1)` |
 
-## 1.11 How this connects to sets
+## 1.11 Worked example 3
+
+**Claim:** (P ∨ Q) → (Q ∨ P)
+
+The main connective is the middle →. Assume the left side, derive the right
+side. This one introduces **∨-use (cases)** — the first rule so far that
+closes **two** sub-proofs instead of one.
+
+| # | Statement | Justification |
+|---|---|---|
+| 1 | P ∨ Q | Assumption (to prove the main →) |
+| 2 | · P | Assumption (case 1 of cases on line 1) |
+| 3 | · Q ∨ P | ∨-intro, line 2 |
+| 4 | · Q | Assumption (case 2 of cases on line 1) |
+| 5 | · Q ∨ P | ∨-intro, line 4 |
+| 6 | Q ∨ P | ∨-use (cases), line 1, lines 2–3, lines 4–5 |
+| 7 | (P ∨ Q) → (Q ∨ P) | →-intro, lines 1–6 (discharge assumption 1) |
+
+**The case boxes are siblings, not nested.** Case 2 does not have access to
+the assumption from case 1 — each case starts completely fresh, with only
+whatever was available before line 1's cases began:
+
+```
+1  P ∨ Q              Assumption
+   ┌ 2  P              ← case 1 box (opens and closes)
+   └ 3  Q ∨ P
+   ┌ 4  Q              ← case 2 box (P is NOT available here)
+   └ 5  Q ∨ P
+6  Q ∨ P              ∨-use, combining both boxes with line 1
+7  (P ∨ Q) → (Q ∨ P)  →-intro, closing line 1
+```
+
+Line 6's justification needs **three** things, matching the "Cites" column
+for ∨-use in §1.4: the disjunction itself (line 1), and *both* full case
+sub-proofs as ranges (2–3 and 4–5) — not just their final lines. Line 1 is
+what licenses treating "P" and "Q" as the only two possibilities; the full
+ranges are what's actually been proven in each case, not just their last
+lines in isolation (§1.6's point about discharged lines still being part of
+the block that gets cited).
+
+**The same proof in English:**
+
+> Suppose P ∨ Q. If P, then Q ∨ P. If Q, then Q ∨ P. Either way, Q ∨ P. ∎
+
+**In set terms:** read P as "x ∈ A" and Q as "x ∈ B", and put "for every x"
+in front (previewed here, made precise in
+[Lesson 2](./02-predicates-and-quantifiers.md)). The claim becomes:
+
+> A ∪ B ⊆ B ∪ A.
+
+### Mistakes gallery
+
+| Line | Wrong attempt | Problem | Fix |
+|---|---|---|---|
+| 2 | Justification: "∨-use, line 1" to get just `P` on its own | This is **splitting an "or"**, the fallacy from §1.8 — from P ∨ Q you cannot conclude P on its own, only that *one of the two* holds | `P` can only be **assumed** as one of two cases, never concluded from the ∨ by itself |
+| 4 | Statement placed inside case 1's `·` scope | Nests case 2 inside case 1, making it silently assume P as well (§1.6's "close innermost first") | Close case 1 (reach line 3) before opening case 2 — the two boxes are siblings |
+| 6 | Justification: "∨-use, lines 3 and 5" | Cites only the two conclusions, leaving out the disjunction (line 1) and the two case sub-proofs as ranges (the §1.4 "Cites" column for ∨-use) | `∨-use (cases), line 1, lines 2–3, lines 4–5` |
+| 7 | Justification: "→-use, lines 1–6" | →-use (modus ponens) never produces a new →, and never cites a range — this line **builds** a new → from a whole sub-proof, which is always →-intro (the quick test in §1.4) | `→-intro, lines 1–6 (discharge assumption 1)` |
+
+## 1.12 How this connects to sets
 
 Here's why we start with logic. Each set operation is a logical connective
 applied to membership:
@@ -404,7 +478,7 @@ these — each one targets a mistake from §1.7's table:
 
 ## Exercises
 
-For 1–3, write a **numbered table** like §1.9–1.10, with a justification on
+For 1–3, write a **numbered table** like §1.9–1.11, with a justification on
 every line, then run it through the checklist above. Then write a
 one-sentence English version.
 
@@ -422,7 +496,7 @@ one-sentence English version.
 5. **Valid or not?** Is (P → Q) → (Q → P) always true? Prove it or give a
    counterexample.
 
-6. **Connect to sets.** Using §1.11, which exercise above is the logic
+6. **Connect to sets.** Using §1.12, which exercise above is the logic
    underneath the set identity A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)?
 
 ### Targeted drills
