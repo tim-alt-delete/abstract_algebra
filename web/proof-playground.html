@@ -207,6 +207,9 @@
   .form .marks .dir.ok { color: var(--good); }
   .form .marks .dir.no { color: var(--warn); }
   .ex-grid p.see { font-style: italic; }
+  .form .acts { margin-top: auto; display: flex; flex-direction: column; gap: 0.45rem; }
+  .form .acts .btns { margin-top: 0; align-items: center; }
+  .form .dir-row .dir { flex: 1 1 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; color: var(--muted); }
 
   footer.app-footer { max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; color: var(--muted); font-size: 0.85rem; }
   #selftest-output { white-space: pre-wrap; font-size: 0.85rem; background: var(--code-bg); padding: 1rem; border-radius: 8px; max-width: 1100px; margin: 1rem auto; }
@@ -273,6 +276,7 @@
         <div class="proof-actions">
           <button class="btn primary" id="btn-add">+ Add line</button>
           <button class="btn hidden" id="btn-reveal">Reveal next line</button>
+          <button class="btn hidden" id="btn-reveal-all" title="Show the rest of the proof">Reveal all</button>
           <button class="btn" id="btn-hint">Hint</button>
           <button class="btn" id="btn-export">Export as markdown</button>
           <button class="btn" id="btn-clear" style="margin-left:auto;">Clear</button>
@@ -406,6 +410,8 @@
       proof-by-contradiction rule, so a few forms can’t be proved in the Proof Checker. Each form is marked
       <span class="pill good">Provable with the §1.4 rules</span> or
       <span class="pill warn">Needs a classical rule</span>.</p>
+    <p class="help">For anything provable, <b>Try it yourself</b> loads the premises as Givens and the conclusion as
+      the goal, and <b>Show proof</b> loads a finished proof to step through one line at a time.</p>
     <div class="form-filter">
       <input type="text" id="form-filter" class="formula" placeholder="Filter by name or symbols, e.g. morgan or ¬¬" autocomplete="off" spellcheck="false" aria-label="Filter argument forms">
       <label><input type="checkbox" id="form-provable-only"> Hide forms that need a classical rule</label>
@@ -1465,6 +1471,127 @@ const SHORTCUTS = [
   { sym: '⊥', read: 'contradiction (“bottom”)', type: '_|_', also: ['False'] },
 ];
 
+/* A worked proof for every direction the §1.4 rules can prove, keyed 'form id:direction'
+   (0 is the form as written, or left to right; 1 is right to left). Each line is
+   [statement, rule, cites, depth, note]. The premises are not listed: they go in front
+   as Givens, so a proof with two premises starts at line 3. The self-test runs every
+   one of these through checkProof. */
+const ONE_LINE_CASE = 'This case is one line: its assumption is already what both cases must reach.';
+const FORM_PROOFS = {
+  'mp:0': [['Q', 'mp', '1, 2', 0]],
+  'mt:0': [['P', 'assume', '', 1], ['Q', 'mp', '1, 3', 1], ['⊥', 'notE', '2, 4', 1], ['¬P', 'notI', '3–5', 0]],
+  'hs:0': [['P', 'assume', '', 1], ['Q', 'mp', '1, 3', 1], ['R', 'mp', '2, 4', 1], ['P → R', 'impI', '3–5', 0]],
+  'ds:0': [
+    ['P', 'assume', '', 1], ['⊥', 'notE', '2, 3', 1], ['Q', 'exfalso', '4', 1], ['Q', 'assume', '', 1, ONE_LINE_CASE], ['Q', 'orE', '1, 3–5, 6–6', 0]],
+  'cd:0': [
+    ['P', 'assume', '', 1], ['Q', 'mp', '1, 4', 1], ['Q ∨ S', 'orI', '5', 1], ['R', 'assume', '', 1], ['S', 'mp', '2, 7', 1],
+    ['Q ∨ S', 'orI', '8', 1], ['Q ∨ S', 'orE', '3, 4–6, 7–9', 0]],
+  'dd:0': [
+    ['¬Q', 'assume', '', 1], ['P', 'assume', '', 2], ['Q', 'mp', '1, 5', 2], ['⊥', 'notE', '4, 6', 2], ['¬P', 'notI', '5–7', 1],
+    ['¬P ∨ ¬R', 'orI', '8', 1], ['¬S', 'assume', '', 1], ['R', 'assume', '', 2], ['S', 'mp', '2, 11', 2], ['⊥', 'notE', '10, 12', 2],
+    ['¬R', 'notI', '11–13', 1], ['¬P ∨ ¬R', 'orI', '14', 1], ['¬P ∨ ¬R', 'orE', '3, 4–9, 10–15', 0]],
+  'bd:0': [
+    ['P', 'assume', '', 1], ['Q', 'mp', '1, 4', 1], ['Q ∨ ¬R', 'orI', '5', 1], ['¬S', 'assume', '', 1], ['R', 'assume', '', 2],
+    ['S', 'mp', '2, 8', 2], ['⊥', 'notE', '7, 9', 2], ['¬R', 'notI', '8–10', 1], ['Q ∨ ¬R', 'orI', '11', 1], ['Q ∨ ¬R', 'orE', '3, 4–6, 7–12', 0]],
+  'simp:0': [['P', 'andE', '1', 0]],
+  'conj:0': [['P ∧ Q', 'andI', '1, 2', 0]],
+  'add:0': [['P ∨ Q', 'orI', '1', 0]],
+  'export:0': [
+    ['P', 'assume', '', 1], ['Q', 'assume', '', 2], ['P ∧ Q', 'andI', '2, 3', 2], ['R', 'mp', '1, 4', 2], ['Q → R', 'impI', '3–5', 1],
+    ['P → (Q → R)', 'impI', '2–6', 0]],
+  'import:0': [
+    ['P ∧ Q', 'assume', '', 1], ['P', 'andE', '2', 1], ['Q', 'andE', '2', 1], ['Q → R', 'mp', '1, 3', 1], ['R', 'mp', '4, 5', 1],
+    ['(P ∧ Q) → R', 'impI', '2–6', 0]],
+  'explosion:0': [['P', 'andE', '1', 0], ['¬P', 'andE', '1', 0], ['⊥', 'notE', '2, 3', 0], ['Q', 'exfalso', '4', 0]],
+  'comp-and:0': [
+    ['P → Q', 'andE', '1', 0], ['P → R', 'andE', '1', 0], ['P', 'assume', '', 1], ['Q', 'mp', '2, 4', 1], ['R', 'mp', '3, 4', 1],
+    ['Q ∧ R', 'andI', '5, 6', 1], ['P → (Q ∧ R)', 'impI', '4–7', 0]],
+  'comp-and:1': [
+    ['P', 'assume', '', 1], ['Q ∧ R', 'mp', '1, 2', 1], ['Q', 'andE', '3', 1], ['P → Q', 'impI', '2–4', 0], ['P', 'assume', '', 1],
+    ['Q ∧ R', 'mp', '1, 6', 1], ['R', 'andE', '7', 1], ['P → R', 'impI', '6–8', 0], ['(P → Q) ∧ (P → R)', 'andI', '5, 9', 0]],
+  'comp-or:0': [
+    ['P', 'assume', '', 1], ['P → Q', 'assume', '', 2], ['Q', 'mp', '2, 3', 2], ['Q ∨ R', 'orI', '4', 2], ['P → R', 'assume', '', 2],
+    ['R', 'mp', '2, 6', 2], ['Q ∨ R', 'orI', '7', 2], ['Q ∨ R', 'orE', '1, 3–5, 6–8', 1], ['P → (Q ∨ R)', 'impI', '2–9', 0]],
+  'dm1:1': [
+    ['P ∧ Q', 'assume', '', 1], ['¬P', 'assume', '', 2], ['P', 'andE', '2', 2], ['⊥', 'notE', '3, 4', 2], ['¬Q', 'assume', '', 2],
+    ['Q', 'andE', '2', 2], ['⊥', 'notE', '6, 7', 2], ['⊥', 'orE', '1, 3–5, 6–8', 1], ['¬(P ∧ Q)', 'notI', '2–9', 0]],
+  'dm2:0': [
+    ['P', 'assume', '', 1], ['P ∨ Q', 'orI', '2', 1], ['⊥', 'notE', '1, 3', 1], ['¬P', 'notI', '2–4', 0], ['Q', 'assume', '', 1],
+    ['P ∨ Q', 'orI', '6', 1], ['⊥', 'notE', '1, 7', 1], ['¬Q', 'notI', '6–8', 0], ['¬P ∧ ¬Q', 'andI', '5, 9', 0]],
+  'dm2:1': [
+    ['¬P', 'andE', '1', 0], ['¬Q', 'andE', '1', 0], ['P ∨ Q', 'assume', '', 1], ['P', 'assume', '', 2], ['⊥', 'notE', '2, 5', 2],
+    ['Q', 'assume', '', 2], ['⊥', 'notE', '3, 7', 2], ['⊥', 'orE', '4, 5–6, 7–8', 1], ['¬(P ∨ Q)', 'notI', '4–9', 0]],
+  'comm-or:0': [
+    ['P', 'assume', '', 1], ['Q ∨ P', 'orI', '2', 1], ['Q', 'assume', '', 1], ['Q ∨ P', 'orI', '4', 1], ['Q ∨ P', 'orE', '1, 2–3, 4–5', 0]],
+  'comm-or:1': [
+    ['Q', 'assume', '', 1], ['P ∨ Q', 'orI', '2', 1], ['P', 'assume', '', 1], ['P ∨ Q', 'orI', '4', 1], ['P ∨ Q', 'orE', '1, 2–3, 4–5', 0]],
+  'comm-and:0': [['Q', 'andE', '1', 0], ['P', 'andE', '1', 0], ['Q ∧ P', 'andI', '2, 3', 0]],
+  'comm-and:1': [['P', 'andE', '1', 0], ['Q', 'andE', '1', 0], ['P ∧ Q', 'andI', '2, 3', 0]],
+  'comm-iff:0': [
+    ['Q', 'assume', '', 1], ['P', 'iffE', '1, 2', 1], ['Q → P', 'impI', '2–3', 0], ['P', 'assume', '', 1], ['Q', 'iffE', '1, 5', 1],
+    ['P → Q', 'impI', '5–6', 0], ['Q ↔ P', 'iffI', '4, 7', 0]],
+  'comm-iff:1': [
+    ['P', 'assume', '', 1], ['Q', 'iffE', '1, 2', 1], ['P → Q', 'impI', '2–3', 0], ['Q', 'assume', '', 1], ['P', 'iffE', '1, 5', 1],
+    ['Q → P', 'impI', '5–6', 0], ['P ↔ Q', 'iffI', '4, 7', 0]],
+  'assoc-or:0': [
+    ['P', 'assume', '', 1], ['P ∨ Q', 'orI', '2', 1], ['(P ∨ Q) ∨ R', 'orI', '3', 1], ['Q ∨ R', 'assume', '', 1], ['Q', 'assume', '', 2],
+    ['P ∨ Q', 'orI', '6', 2], ['(P ∨ Q) ∨ R', 'orI', '7', 2], ['R', 'assume', '', 2], ['(P ∨ Q) ∨ R', 'orI', '9', 2],
+    ['(P ∨ Q) ∨ R', 'orE', '5, 6–8, 9–10', 1], ['(P ∨ Q) ∨ R', 'orE', '1, 2–4, 5–11', 0]],
+  'assoc-or:1': [
+    ['P ∨ Q', 'assume', '', 1], ['P', 'assume', '', 2], ['P ∨ (Q ∨ R)', 'orI', '3', 2], ['Q', 'assume', '', 2], ['Q ∨ R', 'orI', '5', 2],
+    ['P ∨ (Q ∨ R)', 'orI', '6', 2], ['P ∨ (Q ∨ R)', 'orE', '2, 3–4, 5–7', 1], ['R', 'assume', '', 1], ['Q ∨ R', 'orI', '9', 1],
+    ['P ∨ (Q ∨ R)', 'orI', '10', 1], ['P ∨ (Q ∨ R)', 'orE', '1, 2–8, 9–11', 0]],
+  'assoc-and:0': [
+    ['P', 'andE', '1', 0], ['Q ∧ R', 'andE', '1', 0], ['Q', 'andE', '3', 0], ['R', 'andE', '3', 0], ['P ∧ Q', 'andI', '2, 4', 0],
+    ['(P ∧ Q) ∧ R', 'andI', '5, 6', 0]],
+  'assoc-and:1': [
+    ['P ∧ Q', 'andE', '1', 0], ['R', 'andE', '1', 0], ['P', 'andE', '2', 0], ['Q', 'andE', '2', 0], ['Q ∧ R', 'andI', '3, 5', 0],
+    ['P ∧ (Q ∧ R)', 'andI', '4, 6', 0]],
+  'dist-and:0': [
+    ['P', 'andE', '1', 0], ['Q ∨ R', 'andE', '1', 0], ['Q', 'assume', '', 1], ['P ∧ Q', 'andI', '2, 4', 1], ['(P ∧ Q) ∨ (P ∧ R)', 'orI', '5', 1],
+    ['R', 'assume', '', 1], ['P ∧ R', 'andI', '2, 7', 1], ['(P ∧ Q) ∨ (P ∧ R)', 'orI', '8', 1], ['(P ∧ Q) ∨ (P ∧ R)', 'orE', '3, 4–6, 7–9', 0]],
+  'dist-and:1': [
+    ['P ∧ Q', 'assume', '', 1], ['P', 'andE', '2', 1], ['Q', 'andE', '2', 1], ['Q ∨ R', 'orI', '4', 1], ['P ∧ (Q ∨ R)', 'andI', '3, 5', 1],
+    ['P ∧ R', 'assume', '', 1], ['P', 'andE', '7', 1], ['R', 'andE', '7', 1], ['Q ∨ R', 'orI', '9', 1], ['P ∧ (Q ∨ R)', 'andI', '8, 10', 1],
+    ['P ∧ (Q ∨ R)', 'orE', '1, 2–6, 7–11', 0]],
+  'dist-or:0': [
+    ['P', 'assume', '', 1], ['P ∨ Q', 'orI', '2', 1], ['P ∨ R', 'orI', '2', 1], ['(P ∨ Q) ∧ (P ∨ R)', 'andI', '3, 4', 1], ['Q ∧ R', 'assume', '', 1],
+    ['Q', 'andE', '6', 1], ['R', 'andE', '6', 1], ['P ∨ Q', 'orI', '7', 1], ['P ∨ R', 'orI', '8', 1], ['(P ∨ Q) ∧ (P ∨ R)', 'andI', '9, 10', 1],
+    ['(P ∨ Q) ∧ (P ∨ R)', 'orE', '1, 2–5, 6–11', 0]],
+  'dist-or:1': [
+    ['P ∨ Q', 'andE', '1', 0], ['P ∨ R', 'andE', '1', 0], ['P', 'assume', '', 1], ['P ∨ (Q ∧ R)', 'orI', '4', 1], ['Q', 'assume', '', 1],
+    ['P', 'assume', '', 2], ['P ∨ (Q ∧ R)', 'orI', '7', 2], ['R', 'assume', '', 2], ['Q ∧ R', 'andI', '6, 9', 2], ['P ∨ (Q ∧ R)', 'orI', '10', 2],
+    ['P ∨ (Q ∧ R)', 'orE', '3, 7–8, 9–11', 1], ['P ∨ (Q ∧ R)', 'orE', '2, 4–5, 6–12', 0]],
+  'dn:0': [['¬P', 'assume', '', 1], ['⊥', 'notE', '1, 2', 1], ['¬¬P', 'notI', '2–3', 0]],
+  'transp:0': [
+    ['¬Q', 'assume', '', 1], ['P', 'assume', '', 2], ['Q', 'mp', '1, 3', 2], ['⊥', 'notE', '2, 4', 2], ['¬P', 'notI', '3–5', 1],
+    ['¬Q → ¬P', 'impI', '2–6', 0]],
+  'mat-imp:1': [
+    ['P', 'assume', '', 1], ['¬P', 'assume', '', 2], ['⊥', 'notE', '2, 3', 2], ['Q', 'exfalso', '4', 2], ['Q', 'assume', '', 2, ONE_LINE_CASE],
+    ['Q', 'orE', '1, 3–5, 6–6', 1], ['P → Q', 'impI', '2–7', 0]],
+  'mat-eq1:0': [
+    ['P', 'assume', '', 1], ['Q', 'iffE', '1, 2', 1], ['P → Q', 'impI', '2–3', 0], ['Q', 'assume', '', 1], ['P', 'iffE', '1, 5', 1],
+    ['Q → P', 'impI', '5–6', 0], ['(P → Q) ∧ (Q → P)', 'andI', '4, 7', 0]],
+  'mat-eq1:1': [['P → Q', 'andE', '1', 0], ['Q → P', 'andE', '1', 0], ['P ↔ Q', 'iffI', '2, 3', 0]],
+  'mat-eq2:1': [
+    ['P', 'assume', '', 1], ['P ∧ Q', 'assume', '', 2], ['Q', 'andE', '3', 2], ['¬P ∧ ¬Q', 'assume', '', 2], ['¬P', 'andE', '5', 2],
+    ['⊥', 'notE', '2, 6', 2], ['Q', 'exfalso', '7', 2], ['Q', 'orE', '1, 3–4, 5–8', 1], ['P → Q', 'impI', '2–9', 0], ['Q', 'assume', '', 1],
+    ['P ∧ Q', 'assume', '', 2], ['P', 'andE', '12', 2], ['¬P ∧ ¬Q', 'assume', '', 2], ['¬Q', 'andE', '14', 2], ['⊥', 'notE', '11, 15', 2],
+    ['P', 'exfalso', '16', 2], ['P', 'orE', '1, 12–13, 14–17', 1], ['Q → P', 'impI', '11–18', 0], ['P ↔ Q', 'iffI', '10, 19', 0]],
+  'mat-eq3:1': [
+    ['P ∨ ¬Q', 'andE', '1', 0], ['¬P ∨ Q', 'andE', '1', 0], ['P', 'assume', '', 1], ['¬P', 'assume', '', 2], ['⊥', 'notE', '4, 5', 2],
+    ['Q', 'exfalso', '6', 2], ['Q', 'assume', '', 2, ONE_LINE_CASE], ['Q', 'orE', '3, 5–7, 8–8', 1], ['P → Q', 'impI', '4–9', 0],
+    ['Q', 'assume', '', 1], ['P', 'assume', '', 2, ONE_LINE_CASE], ['¬Q', 'assume', '', 2], ['⊥', 'notE', '11, 13', 2], ['P', 'exfalso', '14', 2],
+    ['P', 'orE', '2, 12–12, 13–15', 1], ['Q → P', 'impI', '11–16', 0], ['P ↔ Q', 'iffI', '10, 17', 0]],
+  'idem-or:0': [['P ∨ P', 'orI', '1', 0]],
+  'idem-or:1': [
+    ['P', 'assume', '', 1, 'Both cases assume P, and P is already what they must reach, so each is one line.'], ['P', 'assume', '', 1],
+    ['P', 'orE', '1, 2–2, 3–3', 0]],
+  'idem-and:0': [['P ∧ P', 'andI', '1, 1', 0, '∧-intro may cite the same line for both sides.']],
+  'idem-and:1': [['P', 'andE', '1', 0]],
+  'lnc:0': [['P ∧ ¬P', 'assume', '', 1], ['P', 'andE', '1', 1], ['¬P', 'andE', '1', 1], ['⊥', 'notE', '2, 3', 1], ['¬(P ∧ ¬P)', 'notI', '1–4', 0]],
+};
+
 // A form as one or two arguments {p: premises, c: conclusion}: an equivalence is two.
 function formDirections(fm) {
   if (fm.kind === 'equiv') return [{ p: [fm.l], c: fm.r }, { p: [fm.r], c: fm.l }];
@@ -1472,9 +1599,26 @@ function formDirections(fm) {
 }
 const sequentText = (d) => (d.p.length ? d.p.join(', ') + ' ' : '') + '⊢ ' + d.c;
 const formText = (fm) => (fm.kind === 'equiv' ? fm.l + '  ⊣⊢  ' + fm.r : sequentText(formDirections(fm)[0]));
-// Each direction with its text and where it stands ('provable', 'classical', …).
+const givenLines = (premises) => premises.map((x) => L(x, 'given', '', 0));
+// The stored proof of direction k of a form as checker lines, Givens first. Null if there is none.
+function formProof(fm, k) {
+  const steps = FORM_PROOFS[fm.id + ':' + k];
+  return steps ? givenLines(formDirections(fm)[k].p).concat(steps.map((x) => L(...x))) : null;
+}
+// Each direction with its text, where it stands ('provable', 'classical', …) and its proof.
 function formStatus(fm) {
-  return formDirections(fm).map((d) => ({ ...d, text: sequentText(d), standing: argumentStanding(d.p.map((x) => parse(x)), parse(d.c)) }));
+  return formDirections(fm).map((d, k) => ({
+    ...d, text: sequentText(d), standing: argumentStanding(d.p.map((x) => parse(x)), parse(d.c)), proof: formProof(fm, k),
+  }));
+}
+
+// Stepping through a proof: what is on screen at the start, and what "Reveal" adds later.
+// The Givens are shown straight away, since they are the starting point and not steps.
+function stepSplit(lines) {
+  let n = 0;
+  while (n < lines.length && lines[n].rule === 'given') n++;
+  const shown = Math.min(lines.length, Math.max(1, n));
+  return { shown: lines.slice(0, shown), queue: lines.slice(shown) };
 }
 
 const CLASSICAL_NOTE = 'It needs a classical rule such as double negation (¬¬P ⊢ P), which Lesson 1 doesn’t have.';
@@ -1800,44 +1944,35 @@ function runSelfTestCore() {
   check('every listed way of typing a symbol gives that symbol', SHORTCUTS.length === 6
     && SHORTCUTS.every((sc) => [sc.type, ...sc.also].every((x) => normalizeAscii(x) === sc.sym && Array.from(x).reduce((v, k) => normalizeAscii(v + k), '') === sc.sym)));
 
-  // "Provable" must mean the Proof Checker really accepts a proof. Check that on real proofs,
-  // starting from exactly what the Reference tab loads: the premises as Givens, the conclusion as goal.
-  const given = (p) => p.map((x) => L(x, 'given', '', 0));
-  const FORM_PROOFS = [
-    ['Modus tollens', ['P → Q', '¬Q'], '¬P', [
-      L('P', 'assume', '', 1), L('Q', 'mp', '1, 3', 1), L('⊥', 'notE', '2, 4', 1), L('¬P', 'notI', '3–5', 0)]],
-    ['Disjunctive syllogism', ['P ∨ Q', '¬P'], 'Q', [
-      L('P', 'assume', '', 1), L('⊥', 'notE', '2, 3', 1), L('Q', 'exfalso', '4', 1), L('Q', 'assume', '', 1), L('Q', 'orE', '1, 3–5, 6–6', 0)]],
-    ['Destructive dilemma', ['P → Q', 'R → S', '¬Q ∨ ¬S'], '¬P ∨ ¬R', [
-      L('¬Q', 'assume', '', 1), L('P', 'assume', '', 2), L('Q', 'mp', '1, 5', 2), L('⊥', 'notE', '4, 6', 2), L('¬P', 'notI', '5–7', 1), L('¬P ∨ ¬R', 'orI', '8', 1),
-      L('¬S', 'assume', '', 1), L('R', 'assume', '', 2), L('S', 'mp', '2, 11', 2), L('⊥', 'notE', '10, 12', 2), L('¬R', 'notI', '11–13', 1), L('¬P ∨ ¬R', 'orI', '14', 1),
-      L('¬P ∨ ¬R', 'orE', '3, 4–9, 10–15', 0)]],
-    ['Explosion', ['P ∧ ¬P'], 'Q', [L('P', 'andE', '1', 0), L('¬P', 'andE', '1', 0), L('⊥', 'notE', '2, 3', 0), L('Q', 'exfalso', '4', 0)]],
-    ['Law of non-contradiction', [], '¬(P ∧ ¬P)', [
-      L('P ∧ ¬P', 'assume', '', 1), L('P', 'andE', '1', 1), L('¬P', 'andE', '1', 1), L('⊥', 'notE', '2, 3', 1), L('¬(P ∧ ¬P)', 'notI', '1–4', 0)]],
-    ['Double negation, left to right', ['P'], '¬¬P', [L('¬P', 'assume', '', 1), L('⊥', 'notE', '1, 2', 1), L('¬¬P', 'notI', '2–3', 0)]],
-    ['De Morgan (1), right to left', ['¬P ∨ ¬Q'], '¬(P ∧ Q)', [
-      L('P ∧ Q', 'assume', '', 1),
-      L('¬P', 'assume', '', 2), L('P', 'andE', '2', 2), L('⊥', 'notE', '3, 4', 2),
-      L('¬Q', 'assume', '', 2), L('Q', 'andE', '2', 2), L('⊥', 'notE', '6, 7', 2),
-      L('⊥', 'orE', '1, 3–5, 6–8', 1), L('¬(P ∧ Q)', 'notI', '2–9', 0)]],
-    ['Material equivalence (3), right to left', ['(P ∨ ¬Q) ∧ (¬P ∨ Q)'], 'P ↔ Q', [
-      L('P ∨ ¬Q', 'andE', '1', 0), L('¬P ∨ Q', 'andE', '1', 0),
-      L('P', 'assume', '', 1), L('¬P', 'assume', '', 2), L('⊥', 'notE', '4, 5', 2), L('Q', 'exfalso', '6', 2), L('Q', 'assume', '', 2),
-      L('Q', 'orE', '3, 5–7, 8–8', 1), L('P → Q', 'impI', '4–9', 0),
-      L('Q', 'assume', '', 1), L('P', 'assume', '', 2), L('¬Q', 'assume', '', 2), L('⊥', 'notE', '11, 13', 2), L('P', 'exfalso', '14', 2),
-      L('P', 'orE', '2, 12–12, 13–15', 1), L('Q → P', 'impI', '11–16', 0), L('P ↔ Q', 'iffI', '10, 17', 0)]],
-    // No rule copies a line into a box, but ∧-intro then ∧-use does the job.
-    ['a Given used as the last line of a box', ['P'], 'Q → P', [
-      L('Q', 'assume', '', 1), L('P ∧ P', 'andI', '1, 1', 1), L('P', 'andE', '3', 1), L('Q → P', 'impI', '2–4', 0)]],
-  ];
-  FORM_PROOFS.forEach(([name, p, c, lines]) => {
-    const res = checkProof(c, given(p).concat(lines));
-    const badLines = res.lines.map((r, k) => (r.ok ? null : (k + 1) + ': ' + r.msg)).filter(Boolean);
-    check(`checker accepts a proof of ${name}` + (badLines.length ? ' [' + badLines.join(' | ') + ']' : ''), res.complete && stands(p, c) === 'provable');
+  // 15. "Provable" must mean the Proof Checker really accepts a proof. Every provable direction
+  // has a stored proof, and each is checked starting from exactly what the Reference tab
+  // loads: the premises as Givens and the conclusion as the goal.
+  const dirList = status.flatMap((x) => (x.dirs || []).map((d, k) => ({ ...d, key: x.fm.id + ':' + k, name: x.fm.name })));
+  dirList.filter((d) => d.standing === 'provable').forEach((d) => {
+    const res = d.proof ? checkProof(d.c, d.proof) : null;
+    const badLines = res ? res.lines.map((r, k) => (r.ok ? null : (k + 1) + ': ' + r.msg)).filter(Boolean) : ['no stored proof'];
+    check(`checker accepts the proof of ${d.name}: ${d.text}` + (badLines.length ? ' [' + badLines.join(' | ') + ']' : ''), !!res && res.complete);
   });
-  check('checker proofs cover forms from the list', ['Modus tollens', 'Disjunctive syllogism', 'Destructive dilemma', 'Explosion', 'Law of non-contradiction']
-    .every((nm) => { const fm = ARGUMENT_FORMS.find((x) => x.name.startsWith(nm)); const pr = FORM_PROOFS.find((x) => x[0] === nm); return fm && pr && formText(fm) === sequentText({ p: pr[1], c: pr[2] }); }));
+  check('45 stored proofs: one for each provable direction and no others', Object.keys(FORM_PROOFS).length === 45
+    && Object.keys(FORM_PROOFS).sort().join() === dirList.filter((d) => d.standing === 'provable').map((d) => d.key).sort().join()
+    && dirList.every((d) => (d.standing === 'provable') === !!d.proof));
+  check('stored proofs start with the premises as Givens and add none of their own', dirList.filter((d) => d.proof).every((d) =>
+    d.proof.slice(0, d.p.length).every((ln, k) => ln.rule === 'given' && ln.stmt === d.p[k] && ln.depth === 0)
+    && d.proof.slice(d.p.length).every((ln) => ln.rule !== 'given') && d.proof.length > d.p.length));
+  check('stored proofs keep their notes', formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'ds'), 0)[5].note === ONE_LINE_CASE
+    && formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'mp'), 0)[2].note === '' && formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'lem'), 0) === null);
+  check('stepping through shows the Givens first, then one line at a time', (() => {
+    const ds = stepSplit(formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'ds'), 0));
+    const lnc = stepSplit(formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'lnc'), 0));
+    const we1 = stepSplit(EXAMPLES[0].lines);
+    const none = stepSplit([]);
+    return ds.shown.map((x) => x.stmt).join() === 'P ∨ Q,¬P' && ds.queue.length === 5 && ds.queue[0].stmt === 'P'
+      && lnc.shown.length === 1 && lnc.queue.length === 4 && we1.shown.length === 1 && we1.queue.length === EXAMPLES[0].lines.length - 1
+      && none.shown.length === 0 && none.queue.length === 0;
+  })());
+  // No rule copies a line into a box, but ∧-intro then ∧-use does the job.
+  check('a Given can be made the last line of a box', checkProof('Q → P', [L('P', 'given', '', 0),
+    L('Q', 'assume', '', 1), L('P ∧ P', 'andI', '1, 1', 1), L('P', 'andE', '3', 1), L('Q → P', 'impI', '2–4', 0)]).complete);
 
   return { pass, fail, lines: out };
 }
@@ -1904,7 +2039,7 @@ const Checker = (() => {
   const KEY = 'proofPlayground.v1';
   let state = { goal: '', lines: [], queue: [] };
   let chk = null;
-  let linesEl, goalEl, goalErrEl, goalNoteEl, statusEl, oweEl, haveEl, hintBox, exportBox, revealBtn;
+  let linesEl, goalEl, goalErrEl, goalNoteEl, statusEl, oweEl, haveEl, hintBox, exportBox, revealBtn, revealAllBtn;
   let adviceKey = null, advice = '';
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } }
@@ -1982,6 +2117,7 @@ const Checker = (() => {
     linesEl.innerHTML = '';
     state.lines.forEach((ln, i) => linesEl.appendChild(rowEl(ln, i)));
     revealBtn.classList.toggle('hidden', !state.queue.length);
+    revealAllBtn.classList.toggle('hidden', state.queue.length < 2);
     revealBtn.textContent = `Reveal next line (${state.queue.length} left)`;
     refresh();
   }
@@ -2054,9 +2190,10 @@ const Checker = (() => {
 
   function load(ex, mode) {
     const copy = (ls) => ls.map((x) => ({ ...x, manualDepth: true }));
-    if (mode === 'finished') state = { goal: ex.goal, lines: copy(ex.lines), queue: [] };
-    else if (mode === 'step') state = { goal: ex.goal, lines: copy(ex.lines.slice(0, 1)), queue: copy(ex.lines.slice(1)) };
-    else state = { goal: ex.goal, lines: copy(ex.lines), queue: [] };
+    if (mode === 'step') {
+      const { shown, queue } = stepSplit(ex.lines);
+      state = { goal: ex.goal, lines: copy(shown), queue: copy(queue) };
+    } else state = { goal: ex.goal, lines: copy(ex.lines), queue: [] };
     goalEl.value = state.goal;
     save(); render();
   }
@@ -2072,6 +2209,7 @@ const Checker = (() => {
     hintBox = document.getElementById('hint-box');
     exportBox = document.getElementById('export-box');
     revealBtn = document.getElementById('btn-reveal');
+    revealAllBtn = document.getElementById('btn-reveal-all');
 
     loadSaved();
     if (!state.goal && !state.lines.length) state.goal = '(P ∨ Q) → (Q ∨ P)';
@@ -2090,6 +2228,7 @@ const Checker = (() => {
     });
     document.getElementById('btn-add').addEventListener('click', addLine);
     revealBtn.addEventListener('click', () => { if (state.queue.length) { state.lines.push(state.queue.shift()); save(); render(); } });
+    revealAllBtn.addEventListener('click', () => { state.lines.push(...state.queue.splice(0)); save(); render(); });
     document.getElementById('btn-hint').addEventListener('click', () => {
       const msgs = hintFor(chk);
       hintBox.innerHTML = '';
@@ -2314,17 +2453,29 @@ const Reference = (() => {
     card.appendChild(marks);
     if (fm.see) card.appendChild(el('p', { class: 'see', text: fm.see }));
 
-    const btns = el('div', { class: 'btns' });
+    // Buttons. A form with one direction keeps them in one row. An equivalence gets a row
+    // for each direction it can prove, labelled with that direction.
+    const acts = el('div', { class: 'acts' });
+    const top = el('div', { class: 'btns' });
     // An equivalence is one statement for the truth table: left ↔ right.
-    btns.appendChild(fm.kind === 'equiv'
+    top.appendChild(fm.kind === 'equiv'
       ? button('Truth table', 'Open in Valid or Not?', () => openTruthTable([], show(Iff(parse(fm.l), parse(fm.r)))))
       : button('Truth table', 'Open in Valid or Not?', () => openTruthTable(dirs[0].p, dirs[0].c)));
+    acts.appendChild(top);
     dirs.forEach((d, k) => {
       if (d.standing !== 'provable') return;
-      const label = dirs.length === 1 ? 'Try in Proof Checker' : k === 0 ? 'Prove left to right' : 'Prove right to left';
-      btns.appendChild(button(label, 'Prove ' + d.text, () => loadIntoChecker({ goal: d.c, lines: d.p.map((x) => L(x, 'given', '', 0)) }, 'blank'), true));
+      const made = [button('Try it yourself', 'Load the goal' + (d.p.length ? ' and the Givens' : '') + ' into the Proof Checker: ' + d.text,
+        () => loadIntoChecker({ goal: d.c, lines: givenLines(d.p) }, 'blank'), true)];
+      made[0].dataset.act = 'try';
+      if (d.proof) {
+        made.push(button('Show proof', 'Step through a proof of ' + d.text, () => loadIntoChecker({ goal: d.c, lines: d.proof }, 'step')));
+        made[1].dataset.act = 'proof';
+      }
+      made.forEach((b) => { b.dataset.dir = String(k); });
+      if (dirs.length === 1) made.forEach((b) => top.appendChild(b));
+      else acts.appendChild(el('div', { class: 'btns dir-row' }, [el('span', { class: 'dir', text: d.text }), ...made]));
     });
-    card.appendChild(btns);
+    card.appendChild(acts);
 
     // What the filter searches: with spaces for words, and without them so "P→Q" matches "P → Q".
     const words = [fm.name, formText(fm), ...dirs.map((d) => d.text), fm.says, fm.see || ''].join(' ').toLowerCase();
@@ -2446,6 +2597,14 @@ function runSelfTest() {
     && !document.querySelector('#form-list [data-form="lem"] .btn.primary')
     && document.querySelectorAll('#form-list [data-form="dn"] .btn.primary').length === 1
     && document.querySelectorAll('#form-list [data-form="comm-or"] .btn.primary').length === 2);
+  check('reference offers a worked proof for each provable direction only', document.querySelectorAll('#form-list [data-act="proof"]').length === 45
+    && document.querySelectorAll('#form-list [data-act="try"]').length === 45
+    && !document.querySelector('#form-list [data-form="lem"] [data-act]')
+    && Array.from(document.querySelectorAll('#form-list [data-form="dn"] [data-act]')).map((b) => b.dataset.act + b.dataset.dir).join() === 'try0,proof0'
+    && Array.from(document.querySelectorAll('#form-list [data-form="mat-imp"] [data-act]')).map((b) => b.dataset.act + b.dataset.dir).join() === 'try1,proof1'
+    && Array.from(document.querySelectorAll('#form-list [data-form="comm-or"] .dir-row .dir')).map((x) => x.textContent).join(' / ') === 'P ∨ Q ⊢ Q ∨ P / Q ∨ P ⊢ P ∨ Q'
+    && !document.querySelector('#form-list [data-form="mt"] .dir-row'));
+  check('reveal buttons exist', !!document.getElementById('btn-reveal') && !!document.getElementById('btn-reveal-all'));
   check('reference rule tables name every rule', RULES.every((x) => refText.includes(x.label)));
   check('reference typing table has every symbol', document.querySelectorAll('#typing-rows tr').length === SHORTCUTS.length + 1
     && SHORTCUTS.every((sc) => refText.includes(sc.sym)));
