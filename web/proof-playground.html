@@ -126,6 +126,14 @@
   .pmsg:empty { display: none; }
   .pnote { grid-column: 2 / -1; font-size: 0.8rem; color: var(--muted); font-style: italic; }
   .pnote:empty { display: none; }
+  /* The statement echoed back with the part an error is about highlighted. */
+  .perr { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; color: var(--text);
+    white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.1rem 0 0.2rem; }
+  .perr mark { background: color-mix(in srgb, var(--bad) 28%, transparent); color: inherit;
+    border-bottom: 2px solid var(--bad); border-radius: 2px; }
+  .perr mark.gap { padding: 0 0.3em; margin: 0 0.1em; }
+  #goal-err { margin: -0.3rem 0 0.6rem; }
+  #goal-err:empty { display: none; }
   .proof-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
   #hint-box ul { margin: 0; padding-left: 1.1rem; }
   #hint-box li { margin: 0.25rem 0; }
@@ -212,6 +220,7 @@
       <label>Goal <input type="text" id="goal" class="formula" placeholder="e.g. (P ∨ Q) → (Q ∨ P)" autocomplete="off" spellcheck="false"></label>
       <span id="proof-status" class="pill neutral">Enter a goal</span>
     </div>
+    <div id="goal-err"></div>
 
     <div class="symbar" id="symbar">
       <button class="btn small" data-sym="∧" title="and (type &amp;)">∧</button>
@@ -219,10 +228,10 @@
       <button class="btn small" data-sym="¬" title="not (type ~)">¬</button>
       <button class="btn small" data-sym="→" title="implies (type ->)">→</button>
       <button class="btn small" data-sym="↔" title="iff (type &lt;->)">↔</button>
-      <button class="btn small" data-sym="⊥" title="contradiction (type _|_)">⊥</button>
+      <button class="btn small" data-sym="⊥" title="contradiction (type _|_ or False)">⊥</button>
       <button class="btn small" data-sym="(">(</button>
       <button class="btn small" data-sym=")">)</button>
-      <span class="muted">or type <code>&amp;</code> <code>|</code> <code>~</code> <code>-&gt;</code> <code>&lt;-&gt;</code> <code>_|_</code></span>
+      <span class="muted">or type <code>&amp;</code> <code>|</code> <code>~</code> <code>-&gt;</code> <code>&lt;-&gt;</code> <code>_|_</code>. Square brackets work as parentheses.</span>
     </div>
 
     <div class="proof-layout">
@@ -317,78 +326,180 @@ const Imp = (a, b) => ({ t: 'imp', a, b });
 const Iff = (a, b) => ({ t: 'iff', a, b });
 const isBin = (f) => f && (f.t === 'and' || f.t === 'or' || f.t === 'imp' || f.t === 'iff');
 
-/* ---------- ASCII shortcuts → symbols ---------- */
+/* ---------- ASCII shortcuts and look-alike notations → the lesson's symbols ----------
+   This runs on every keystroke, so each rule has to work when typed one key at a time
+   (&& arrives as ∧ then &), and running it twice must change nothing. */
 function normalizeAscii(s) {
   return String(s)
-    .replace(/<->|<=>/g, '↔')
-    .replace(/->|=>/g, '→')
+    .normalize('NFKC')                         // pasted 𝑃 → P, full-width forms, non-breaking spaces
+    .replace(/[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g, '') // invisible characters that come along with pasted text
+    .replace(/[⇔⟺⟷≡]/g, '↔')
+    .replace(/[⇒⟹⟶⊃]/g, '→')
+    .replace(/<[-=]+>|<→/g, '↔')               // <-> <=> <--> <==>
+    .replace(/[-=]+>/g, '→')                   // -> => --> ==>
     .replace(/_\|_/g, '⊥')
-    .replace(/\/\\/g, '∧')
-    .replace(/\\\//g, '∨')
-    .replace(/&/g, '∧')
-    .replace(/\|/g, '∨')
+    .replace(/\bFalse\b/g, '⊥')                // Lean's spelling
+    .replace(/\/\\|[\^⋀]/g, '∧')
+    .replace(/\\\/|⋁/g, '∨')
+    .replace(/∧&+|&+/g, '∧')                   // & and &&; "∧&" is && after its first key was replaced
+    .replace(/∨\|+|\|+/g, '∨')                 // | and ||
     .replace(/_∨_/g, '⊥')
-    .replace(/[~!]/g, '¬');
+    .replace(/[~!∼]/g, '¬');
 }
 
 /* ---------- Parser (§1.3 precedence: ¬ > ∧ > ∨ > → > ↔, → groups right) ---------- */
-class ParseError extends Error {}
+class ParseError extends Error {
+  // src is the normalized text that was parsed; [pos, end) is the part of it the message is about.
+  constructor(msg, src, pos, end) { super(msg); this.src = src; this.pos = pos; this.end = end; }
+}
 
+const CLOSER = { '(': ')', '[': ']', '{': '}' };
+const OPENER = { ')': '(', ']': '[', '}': '{' };
+const MAX_TOKENS = 400; // keeps every recursive walk over a statement far from the stack limit
+
+const WORD_SYMBOL = { and: '∧ (type &)', or: '∨ (type |)', not: '¬ (type ~)', implies: '→ (type ->)', iff: '↔ (type <->)' };
+const WORDS_ASSUME = ['assume', 'assuming', 'suppose', 'let', 'given'];
+const WORDS_REASON = ['therefore', 'hence', 'so', 'thus', 'because', 'since'];
+const NO_TRUE = 'There is no symbol for “true” here. Statements are built from capital letters, ⊥ and the connectives.';
+
+// A run of letters that is not one capital letter: say what is wrong with it.
+function wordProblem(w) {
+  const lw = w.toLowerCase();
+  const caps = w === w.toUpperCase();
+  if (w.length === 1) {
+    return lw === 'v'
+      ? 'Use the symbol ∨ (type |) instead of the letter “v”. If you meant a variable, variables are capital letters: write V.'
+      : `Variables are capital letters: write ${w.toUpperCase()}, not ${w}.`;
+  }
+  if (WORD_SYMBOL[lw]) return `Use the symbol ${WORD_SYMBOL[lw]} instead of the word “${w}” (checklist item 2).`;
+  if (!(caps && w.length <= 2)) { // SO and IF are more likely two variables than shouted words
+    if (lw === 'if' || lw === 'then') return 'Write “if P then Q” with the symbol → (type ->): P → Q (checklist item 2).';
+    if (WORDS_ASSUME.includes(lw)) return `Write only the proposition: “P”, not “${lw} P”. In a proof, the Rule column says whether a line is an assumption or a given (§1.7).`;
+    if (WORDS_REASON.includes(lw)) return `Write only the proposition and leave out “${w}”. How a line follows from earlier lines goes in the Rule and Cites columns (§1.7).`;
+    if (lw === 'true') return NO_TRUE;
+    if (lw === 'false') return 'Write ⊥ for a contradiction (type _|_ or False).';
+  }
+  if (caps && w.length <= 4) return `Variables are single capital letters, so “${w}” is ${w.length} statements in a row. Put a connective between them, like ${w[0]} ∧ ${w[1]}.`;
+  return `Variables are single capital letters (P, Q, R, …), so “${w}” can’t be one.`;
+}
+
+function charProblem(c) {
+  if ('-<>='.includes(c)) return `Unfinished arrow at “${c}”: type -> for → or <-> for ↔.`;
+  if (c === '_') return 'Unfinished ⊥: type _|_ (or False).';
+  if (c === '·') return 'The “·” marks show box levels in the lesson tables and aren’t part of the statement. Leave them out (in the Proof Checker, ⇤ / ⇥ set the level).';
+  if (c === ',') return 'A statement can’t contain a comma. To say “both”, use ∧.';
+  if (c === '⊤') return NO_TRUE;
+  if (/\p{L}/u.test(c)) return `Variables are single capital letters A–Z, so “${c}” can’t be used.`;
+  if (/[\p{C}\p{Z}]/u.test(c)) return `Unexpected invisible character (U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}). Delete it and retype that part.`;
+  return `Unexpected character “${c}”.`;
+}
+
+// Tokens: {t, pos, end} with t one of ∧ ∨ ¬ → ↔ ⊥ ( ) var. Brackets of any shape have
+// t '(' or ')' and keep the character typed in ch; variables keep their letter in v.
 function tokenize(src) {
   const s = normalizeAscii(src);
+  const bad = (msg, pos, end) => new ParseError(msg, s, pos, end);
   const toks = [];
   let i = 0;
   while (i < s.length) {
-    const c = s[i];
-    if (/\s/.test(c)) { i++; continue; }
-    if ('∧∨¬→↔⊥()'.includes(c)) { toks.push({ t: c }); i++; continue; }
-    if (/[A-Z]/.test(c)) {
-      if (i + 1 < s.length && /[A-Za-z]/.test(s[i + 1])) throw new ParseError('Variables are single capital letters (P, Q, R, …).');
-      toks.push({ t: 'var', v: c }); i++; continue;
+    const c = String.fromCodePoint(s.codePointAt(i)); // the whole character, even outside the BMP
+    const j = i + c.length;
+    if (/\s/.test(c)) { i = j; continue; }
+    if ('∧∨¬→↔⊥'.includes(c)) { toks.push({ t: c, pos: i, end: j }); i = j; continue; }
+    if (CLOSER[c]) { toks.push({ t: '(', ch: c, pos: i, end: j }); i = j; continue; }
+    if (OPENER[c]) { toks.push({ t: ')', ch: c, pos: i, end: j }); i = j; continue; }
+    if (/[A-Za-z]/.test(c)) {
+      let k = j;
+      while (k < s.length && /[A-Za-z]/.test(s[k])) k++;
+      if (k - i > 1 || c !== c.toUpperCase()) throw bad(wordProblem(s.slice(i, k)), i, k);
+      const suffix = /^(?:_?[0-9]+|['′]+)/.exec(s.slice(k));
+      if (suffix) {
+        const m = k + suffix[0].length;
+        throw bad(`Variables are single capital letters with no numbers or primes. Use another letter instead of “${s.slice(i, m)}”.`, i, m);
+      }
+      toks.push({ t: 'var', v: c, pos: i, end: k }); i = k; continue;
     }
-    if (/[a-z]/.test(c)) throw new ParseError(`Variables are capital letters: write ${c.toUpperCase()}, not ${c}.`);
-    throw new ParseError(`Unexpected character “${c}”.`);
+    throw bad(charProblem(c), i, j);
   }
-  return toks;
+  return { s, toks };
 }
 
 function parse(src) {
-  const toks = tokenize(src);
-  if (!toks.length) throw new ParseError('Empty statement.');
+  const { s, toks } = tokenize(src);
+  const bad = (msg, pos, end) => new ParseError(msg, s, pos, end);
+  const at = (msg, a, b) => bad(msg, a.pos, (b || a).end);
+  if (!toks.length) throw bad('Empty statement.', 0, 0);
+  if (toks.length > MAX_TOKENS) throw bad(`This statement is too long to check (more than ${MAX_TOKENS} symbols).`, toks[MAX_TOKENS].pos, s.length);
+  const endPos = toks[toks.length - 1].end;
   let p = 0;
   const peek = () => toks[p];
   const take = (t) => { if (peek() && peek().t === t) { p++; return true; } return false; };
-  const opName = { '∧': 'and', '∨': 'or', '→': 'imp', '↔': 'iff' };
+  const isConn = (tk) => !!tk && '∧∨→↔¬'.includes(tk.t);
+  const txt = (tk) => (tk.t === 'var' ? tk.v : tk.ch || tk.t);
+  const side = (tk) => (tk.t === '¬' ? 'after it' : 'on its right');
 
   function iff() { const l = imp(); if (take('↔')) return Iff(l, iff()); return l; }
   function imp() { const l = or(); if (take('→')) return Imp(l, imp()); return l; }
   function or() { let l = and(); while (take('∨')) l = Or(l, and()); return l; }
   function and() { let l = not(); while (take('∧')) l = And(l, not()); return l; }
-  function not() { if (take('¬')) return Not(not()); return atom(); }
+  function not() { let k = 0; while (take('¬')) k++; let f = atom(); while (k-- > 0) f = Not(f); return f; }
   function atom() {
     const tk = peek();
-    if (!tk) throw new ParseError('The statement ends too early: something is missing after the last connective.');
-    if (tk.t === 'var') { p++; return V(tk.v); }
-    if (tk.t === '⊥') { p++; return Bot; }
-    if (tk.t === '(') {
+    if (tk && tk.t === 'var') { p++; return V(tk.v); }
+    if (tk && tk.t === '⊥') { p++; return Bot; }
+    if (tk && tk.t === '(') {
       p++;
       const f = iff();
-      if (!take(')')) throw new ParseError('A “(” is never closed.');
+      const c = peek();
+      if (!c) throw at(`This “${tk.ch}” is never closed.`, tk);
+      if (c.t !== ')') throw adjacent(c);
+      if (c.ch !== CLOSER[tk.ch]) throw at(`The “${tk.ch}” is closed by “${c.ch}”. Close it with “${CLOSER[tk.ch]}”.`, c);
+      p++;
       return f;
     }
-    if (tk.t === ')') throw new ParseError('Unexpected “)”.');
-    throw new ParseError(`Expected a statement before “${tk.t}” (${opName[tk.t] ? 'it needs something on its left' : 'misplaced symbol'}).`);
+    throw missing(tk);
   }
+  // A statement was expected at position p and isn't there. The token before it can
+  // only be a connective, an opening bracket, or nothing (the start).
+  function missing(tk) {
+    const prev = toks[p - 1];
+    if (!tk) {
+      if (prev.t === '(') return bad(`The statement stops right after “${prev.ch}”. Write what goes inside, then close it with “${CLOSER[prev.ch]}”.`, prev.pos, endPos);
+      return bad(`The statement ends too early: “${prev.t}” needs a statement ${side(prev)}.`, endPos, endPos);
+    }
+    if (tk.t === ')') {
+      if (!prev) return at(`There is a “${tk.ch}” with no matching “${OPENER[tk.ch]}”.`, tk);
+      if (prev.t === '(') return at(`Empty brackets “${prev.ch}${tk.ch}”: there is no statement inside.`, prev, tk);
+      return at(`“${prev.t}” needs a statement ${side(prev)}, but “${tk.ch}” comes next.`, prev, tk);
+    }
+    if (isConn(prev)) return at(`Two connectives in a row (“${prev.t}” then “${tk.t}”): a statement is missing between them.`, prev, tk);
+    return at(`“${tk.t}” needs a statement on its left.`, tk);
+  }
+  // A complete statement is followed directly by tk, which starts another one.
+  function adjacent(tk) {
+    let msg = tk.t === '¬'
+      ? 'A “¬” goes in front of a statement, not between two statements. A connective such as ∧, ∨ or → is missing before it.'
+      : `Two statements next to each other with no connective between them: something like ∧, ∨ or → is missing before “${txt(tk)}”.`;
+    if (tk.t === 'var' && tk.v === 'V') msg += ' If the V is meant as “or”, use ∨ (type |).';
+    return at(msg, tk);
+  }
+
   const f = iff();
   if (p < toks.length) {
     const tk = toks[p];
-    if (tk.t === ')') throw new ParseError('There is a “)” with no matching “(”.');
-    throw new ParseError(`Two statements next to each other with no connective between them (near “${tk.t === 'var' ? tk.v : tk.t}”).`);
+    if (tk.t === ')') throw at(`There is a “${tk.ch}” with no matching “${OPENER[tk.ch]}”.`, tk);
+    throw adjacent(tk);
   }
   return f;
 }
 
 function tryParse(src) { try { return parse(src); } catch (e) { return null; } }
+
+// What to show for a failed parse: the message, the text that was parsed, and the span in it.
+function parseProblem(e) {
+  const pe = e instanceof ParseError;
+  return { msg: (e && e.message) || String(e), src: pe ? e.src : '', span: pe ? [e.pos, e.end] : null };
+}
 
 /* ---------- Equality & printing ---------- */
 function eq(x, y) {
@@ -480,9 +591,16 @@ const RULES = [
 ];
 const RULE = Object.fromEntries(RULES.map((r) => [r.id, r]));
 
-/* ---------- Cites: "2, 3", "1, 2–3, 4–5", "lines 2 and 3" ---------- */
+/* ---------- Cites: "2, 3", "1, 2–3, 4–5", "lines 2 and 3", "2 & 3", "2 to 7", "2..7" ---------- */
 function parseCites(text) {
-  let s = String(text || '').replace(/\([^)]*\)/g, ' ').replace(/[–—]/g, '-').replace(/\band\b/gi, ',').replace(/\blines?\b|\bl\./gi, ' ').trim();
+  let s = String(text || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[‐‑‒–—−]/g, '-')
+    .replace(/(\d)\s*(?:\.{2,}|…|to|through|thru)\s*(?=\d)/gi, '$1-')
+    .replace(/\band\b|[&;]/gi, ',')
+    .replace(/\blines?\b|\bl\./gi, ' ')
+    .replace(/[.\s]+$/, '')
+    .trim();
   if (!s) return { items: [] };
   if (/[^0-9,\s-]/.test(s)) return { error: 'Cites should be line numbers and ranges, like “2, 3” or “1, 2–3, 4–5”. The rule name goes in the Rule column.' };
   const parts = s.replace(/\s*-\s*/g, '-').split(/[\s,]+/).filter(Boolean);
@@ -506,16 +624,17 @@ function formatCites(items) {
   return items.map((x) => (x.k === 'line' ? 'line ' + x.a : 'lines ' + x.a + '–' + x.b)).join(', ');
 }
 
-/* ---------- Friendly messages for statements that don't parse ---------- */
-function statementError(text, e) {
-  if (/\b(assume|assuming|suppose|let|then|therefore|hence|so)\b/i.test(text))
-    return 'The Statement column holds only the proposition: write “P”, not “assume P”. The Rule column is where you say it is an assumption (§1.7).';
-  const w = /\b(and|or|not|implies|iff|v)\b/i.exec(text);
-  if (w) {
-    const m = { and: '∧ (type &)', or: '∨ (type |)', v: '∨ (type |)', not: '¬ (type ~)', implies: '→ (type ->)', iff: '↔ (type <->)' }[w[1].toLowerCase()];
-    return `Use the symbol ${m} instead of the word “${w[1]}” (checklist item 2).`;
+/* ---------- An argument: comma-separated premises and a conclusion (Valid or Not?) ----------
+   Each part is parsed by itself, so an error names the part it is in. */
+function parseArgument(ptext, ctext) {
+  const parts = String(ptext || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const prem = [];
+  for (let k = 0; k < parts.length; k++) {
+    try { prem.push(parse(parts[k])); }
+    catch (e) { return { error: { label: parts.length > 1 ? 'Premise ' + (k + 1) : 'Premise', ...parseProblem(e) } }; }
   }
-  return (e && e.message) || String(e);
+  try { return { prem, concl: parse(ctext) }; }
+  catch (e) { return { error: { label: 'Conclusion', ...parseProblem(e) } }; }
 }
 
 const isPrefix = (a, b) => a.length <= b.length && a.every((x, k) => b[k] === x);
@@ -531,15 +650,15 @@ function checkProof(goalText, lines) {
   const R = out.lines;
   const fail = (i, msg) => { if (R[i].ok) { R[i].ok = false; R[i].msg = msg; } };
 
-  out.goal = null; out.goalErr = '';
+  out.goal = null; out.goalErr = ''; out.goalProblem = null;
   if (String(goalText || '').trim()) {
-    try { out.goal = parse(goalText); } catch (e) { out.goalErr = statementError(goalText, e); }
+    try { out.goal = parse(goalText); } catch (e) { out.goalProblem = parseProblem(e); out.goalErr = out.goalProblem.msg; }
   }
 
   lines.forEach((ln, i) => {
     const t = String(ln.stmt || '').trim();
     if (!t) { fail(i, 'Write a statement.'); return; }
-    try { R[i].f = parse(t); } catch (e) { fail(i, statementError(t, e)); }
+    try { R[i].f = parse(t); } catch (e) { R[i].problem = parseProblem(e); fail(i, R[i].problem.msg); }
   });
 
   /* --- Boxes. An Assumption at depth d opens a box; the box runs until a line
@@ -747,14 +866,15 @@ function checkProof(goalText, lines) {
         case 'iffE': {
           need(2, 0, '↔-use cites two lines: the ↔, and one of its sides.');
           const X = line(L[0].a), Y = line(L[1].a);
-          for (const [bi, side] of [[X, Y], [Y, X]]) {
-            if (bi.t !== 'iff') continue;
-            const want = eq(side, bi.a) ? bi.b : eq(side, bi.b) ? bi.a : null;
-            if (!want) return fail(i, `The other cited line must be one side of ${show(bi)}.`);
-            if (!eq(f, want)) return fail(i, `↔-use on these lines gives ${show(want)}.`);
-            return;
-          }
-          return fail(i, 'Neither cited line is an ↔.');
+          // Either cited line may be the ↔ (both can be, e.g. P ↔ Q and (P ↔ Q) ↔ R), so try each reading.
+          const readings = [[X, Y], [Y, X]].filter(([bi]) => bi.t === 'iff');
+          if (!readings.length) return fail(i, 'Neither cited line is an ↔.');
+          const wants = readings.map(([bi, other]) => (eq(other, bi.a) ? bi.b : eq(other, bi.b) ? bi.a : null)).filter(Boolean);
+          if (!wants.length) return fail(i, readings.length === 1
+            ? `The other cited line must be one side of ${show(readings[0][0])}.`
+            : 'Both cited lines are ↔ statements, but neither is exactly one side of the other.');
+          if (!wants.some((w) => eq(f, w))) return fail(i, `↔-use on these lines gives ${wants.map((w) => show(w)).join(' or ')}.`);
+          return;
         }
 
         case 'exfalso': {
@@ -1033,6 +1153,12 @@ function runSelfTestCore() {
   let pass = 0, fail = 0;
   const check = (name, cond) => { if (cond) { pass++; out.push('PASS: ' + name); } else { fail++; out.push('FAIL: ' + name); } };
   const P = V('P'), Q = V('Q'), Rv = V('R'), S = V('S');
+  const perr = (s) => { try { parse(s); return null; } catch (e) { return e; } };
+  // says: s fails to parse with a ParseError whose message matches re.
+  const says = (s, re) => { const e = perr(s); return e instanceof ParseError && re.test(e.message); };
+  // marks: the span the error points at is exactly this text ('' = a gap where something is missing).
+  const marks = (s, part) => { const e = perr(s); return e instanceof ParseError && e.src.slice(e.pos, e.end) === part; };
+  const typed = (keys) => Array.from(keys).reduce((v, k) => normalizeAscii(v + k), '');
 
   // 1. Parser precedence (§1.3)
   check('∧ binds tighter than →', eq(parse('P → Q ∧ R'), Imp(P, And(Q, Rv))));
@@ -1043,8 +1169,8 @@ function runSelfTestCore() {
   check('drill 7a', eq(parse('P ∧ Q → R ∨ S'), Imp(And(P, Q), Or(Rv, S))));
   check('ASCII shortcuts', eq(parse('~P & Q -> R | S <-> _|_'), Iff(Imp(And(Not(P), Q), Or(Rv, S)), Bot)));
   check('typed _|_ one key at a time', normalizeAscii(normalizeAscii('_|') + '_') === '⊥');
-  check('parse error on words', tryParse('P and Q') === null && /∧/.test(statementError('P and Q', new Error('x'))));
-  check('parse error on "assume"', /Statement column/.test(statementError('assume P', new Error('x'))));
+  check('parse error on words', says('P and Q', /∧.*instead of the word “and”/));
+  check('parse error on "assume"', says('assume P', /not “assume P”.*Rule column/));
   check('parse error on unclosed (', tryParse('(P ∧ Q') === null);
   const samples = ['P → Q ∧ R', '(P → Q) ∧ (Q → R) → (P → R)', '¬(P ∨ Q) ↔ ¬P ∧ ¬Q', 'P → Q → R', '(P → Q) → R', 'P ∨ Q ∨ R', 'P ∨ (Q ∨ R)'];
   samples.forEach((s) => {
@@ -1105,7 +1231,7 @@ function runSelfTestCore() {
     const r = c.lines[k - 1];
     return !r.ok && re.test(r.msg) && !c.complete;
   };
-  check('gallery: "assume" in statement', flagged(mutate('we2', 1, { stmt: 'assume (P → Q) ∧ (P → R)' }), 1, /Statement column/));
+  check('gallery: "assume" in statement', flagged(mutate('we2', 1, { stmt: 'assume (P → Q) ∧ (P → R)' }), 1, /not “assume P”.*Rule column/));
   check('gallery: MP straight on an ∧', flagged(mutate('we2', 5, { cites: '1, 2' }), 5, /∧-use on its own line/));
   check('gallery: MP with one line', flagged(mutate('we2', 5, { cites: '3' }), 5, /two lines/));
   check('gallery: MP to close a box', flagged(mutate('we2', 8, { rule: 'mp', cites: '2, 7' }), 8, /isn’t available|already closed/));
@@ -1125,7 +1251,7 @@ function runSelfTestCore() {
   check('scope: deeper without assumption', flagged({ goal: 'P', lines: [L('P', 'given', '', 0), L('P', 'andE', '1', 1)] }, 2, /deeper than any open box/));
   check('incomplete: open box reported', /still open/.test(checkProof('P → P', [L('P', 'assume', '', 1)]).status));
 
-  check('lowercase letter message', /capital letters: write P/.test(statementError('p', (() => { try { parse('p'); } catch (e) { return e; } })())));
+  check('lowercase letter message', says('p', /capital letters: write P, not p/));
   check('cites ignore lesson-style notes', checkProof('(P ∨ Q) → (Q ∨ P)', EXAMPLES[2].lines.map((x, k) => (k === 6 ? { ...x, cites: '1–6 (discharge assumption 1)' } : x))).complete);
   check('one-line box cited by its number', checkProof('P → P', [L('P', 'assume', '', 1), L('P → P', 'impI', '1', 0)]).complete);
   check('owe follows a side of an ∧ goal', (() => {
@@ -1162,6 +1288,104 @@ function runSelfTestCore() {
   check('export ∨-use citation', md.includes('∨-use (cases), line 1, lines 2–3, lines 4–5'));
   check('export →-intro discharge', md.includes('→-intro, lines 1–6 (discharge assumption 1)'));
 
+  // 8. Parser diagnostics: the message names the real problem and points at the right spot.
+  check('(P Q): missing connective, not an unclosed bracket', says('(P Q)', /no connective/) && !says('(P Q)', /never closed/) && marks('(P Q)', 'Q'));
+  check('(P ¬ Q): ¬ between two statements', says('(P ¬ Q)', /goes in front of a statement/) && marks('(P ¬ Q)', '¬'));
+  check('unclosed ( points at the (', says('P ∧ (Q → R', /never closed/) && marks('P ∧ (Q → R', '('));
+  check('extra ) points at the )', says('(P ∧ Q) → R)', /no matching “\(”/) && marks('(P ∧ Q) → R)', ')'));
+  check('() is empty brackets', says('P ∧ ()', /Empty brackets/) && marks('P ∧ ()', '()'));
+  check('lone ( has nothing inside', says('(', /stops right after “\(”/));
+  check('P → ends too early, at the end', says('P →', /ends too early: “→” needs a statement on its right/) && marks('P →', '') && perr('P →').pos === 3);
+  check('¬ alone ends too early', says('¬', /“¬” needs a statement after it/));
+  check('P ∧ ∨ Q: two connectives in a row', says('P ∧ ∨ Q', /Two connectives in a row \(“∧” then “∨”\)/) && marks('P ∧ ∨ Q', '∧ ∨'));
+  check('→ Q: nothing on the left', says('→ Q', /“→” needs a statement on its left/) && marks('→ Q', '→'));
+  check('(P ∧ ): connective then bracket', says('(P ∧ )', /“∧” needs a statement on its right, but “\)” comes next/));
+  check('P Q: adjacent statements', says('P Q', /no connective between them.*before “Q”/) && marks('P Q', 'Q'));
+  check('P V Q: suggests ∨ for the V', says('P V Q', /no connective.*V is meant as “or”/) && marks('P V Q', 'V'));
+  check('a capital V does not hide the real error', says('(V ∧ Q', /never closed/) && says('V ∧', /ends too early/) && eq(parse('V ∧ Q'), And(V('V'), Q)));
+  check('P v Q: lowercase v', says('P v Q', /∨ \(type \|\) instead of the letter “v”/) && marks('P v Q', 'v'));
+  check('SO is two letters, not narration', says('SO', /single capital letters.*2 statements in a row/) && !says('SO', /Rule column/));
+  check('PQ suggests a connective', says('PQ', /like P ∧ Q/));
+  check('if P then Q points to →', says('if P then Q', /“if P then Q” with the symbol →/) && marks('if P then Q', 'if'));
+  check('narration word: so', says('P ∧ Q so R', /leave out “so”/) && marks('P ∧ Q so R', 'so'));
+  check('word errors keep their span', marks('P implies Q', 'implies') && marks('(P → Q) and R', 'and'));
+  check('unknown word', says('P xor Q', /“xor” can’t be one/));
+  check('subscripts and primes', says('P1 → Q', /no numbers or primes.*“P1”/) && says('P₁', /“P1”/) && says('P′', /“P′”/) && says('P_2', /“P_2”/));
+  check('unfinished arrow while typing', says('P -', /Unfinished arrow/) && says('P <-', /Unfinished arrow/) && says('P <', /Unfinished arrow/));
+  check('unfinished ⊥ while typing', says('P → _', /Unfinished ⊥/));
+  check('no symbol for true', says('P → True', /no symbol for “true”/) && says('⊤', /no symbol for “true”/));
+  check('lowercase false points to ⊥', says('false', /Write ⊥/));
+  check('lesson box dots', says('· · P → Q', /box levels/));
+  check('comma', says('P, Q', /can’t contain a comma/) && marks('P, Q', ','));
+  check('Greek letter', says('φ → ψ', /A–Z, so “φ”/));
+  check('unexpected character is shown whole', says('P ∧ 😀', /Unexpected character “😀”/) && marks('P ∧ 😀', '😀'));
+  check('control character is named, not printed', says('P \u0007 Q', /invisible character \(U\+0007\)/));
+  check('very deep nesting is a normal error', says('('.repeat(20000) + 'P' + ')'.repeat(20000), /too long/) && says('P' + ' → P'.repeat(5000), /too long/));
+  check('many ¬ in a row are fine', (() => { let f = parse('¬'.repeat(300) + 'P'), k = 0; while (f.t === 'not') { f = f.a; k++; } return k === 300 && eq(f, P); })());
+  check('every ParseError carries its text and span', ['', '(', 'P Q', 'p', 'P →', 'and', '()', 'P)'].every((s) => {
+    const e = perr(s);
+    return e instanceof ParseError && typeof e.src === 'string' && e.pos >= 0 && e.pos <= e.end && e.end <= e.src.length;
+  }));
+  check('checkProof reports the span of a bad line', (() => {
+    const r = checkProof('P → Q', [L('(P Q)', 'assume', '', 1)]).lines[0];
+    return !r.ok && r.problem && r.problem.src.slice(...r.problem.span) === 'Q';
+  })());
+  check('checkProof reports the span of a bad goal', (() => {
+    const c = checkProof('P → (Q', []);
+    return !c.goal && c.goalProblem.src.slice(...c.goalProblem.span) === '(' && /never closed/.test(c.goalErr);
+  })());
+
+  // 9. Parser input tolerance: other notations for the same connectives.
+  check('lesson-style square brackets (§1.3)', eq(tryParse('[(P → Q) ∧ (P → R)] → [P → (Q ∧ R)]'), parse('((P → Q) ∧ (P → R)) → (P → (Q ∧ R))')));
+  check('curly brackets', eq(tryParse('{P ∧ Q} → R'), Imp(And(P, Q), Rv)));
+  check('mismatched brackets', says('(P ∧ Q] → R', /“\(” is closed by “\]”/) && marks('(P ∧ Q] → R', ']'));
+  const want = { '∧': And(P, Q), '∨': Or(P, Q), '→': Imp(P, Q), '↔': Iff(P, Q) };
+  const alt = {
+    '∧': ['P && Q', 'P & Q', 'P /\\ Q', 'P ^ Q', 'P ⋀ Q'],
+    '∨': ['P || Q', 'P | Q', 'P \\/ Q', 'P ⋁ Q'],
+    '→': ['P -> Q', 'P --> Q', 'P => Q', 'P ==> Q', 'P ⇒ Q', 'P ⟹ Q', 'P ⟶ Q', 'P ⊃ Q'],
+    '↔': ['P <-> Q', 'P <--> Q', 'P <=> Q', 'P <==> Q', 'P ⇔ Q', 'P ⟺ Q', 'P ≡ Q'],
+  };
+  Object.keys(alt).forEach((sym) => alt[sym].forEach((s) => {
+    check(`notation: ${s}`, eq(tryParse(s), want[sym]));
+    check(`notation, typed one key at a time: ${s}`, typed(s) === `P ${sym} Q`);
+  }));
+  check('notation: ~P, !P, ∼P', ['~P', '!P', '∼P'].every((s) => eq(tryParse(s), Not(P))));
+  check('False is ⊥ (Lean’s spelling)', eq(tryParse('P → False'), Imp(P, Bot)) && typed('¬P -> False') === '¬P → ⊥');
+  check('F by itself is still a variable', tryParse('F → Fa') === null && eq(tryParse('F ∧ P'), And(V('F'), P)));
+  check('typing < in front of an existing →', normalizeAscii('P <→ Q') === 'P ↔ Q');
+  check('a doubled symbol is still an error, only && and || are shorthand', says('P ∧∧ Q', /Two connectives in a row/) && says('P ∨∨ Q', /Two connectives in a row/));
+  check('pasted math-italic letters', eq(tryParse('𝑃 ∧ 𝑄'), And(P, Q)));
+  check('pasted invisible characters', eq(tryParse('P\u200b ∧\u00a0Q\ufeff'), And(P, Q)));
+  check('normalizing twice changes nothing', [...samples, ...Object.values(alt).flat(), '_|_', 'P|_|_', '~~P', 'P <- Q', 'P -- Q', '𝑃 ⇒ False', 'a && b || c'].every((s) => normalizeAscii(normalizeAscii(s)) === normalizeAscii(s)));
+  check('symbols survive normalizing', normalizeAscii('¬(P ∧ Q) ∨ R → S ↔ ⊥ · [P] {Q} ′') === '¬(P ∧ Q) ∨ R → S ↔ ⊥ · [P] {Q} ′');
+
+  // 10. Valid or Not?: each premise is parsed by itself, and errors say where they are.
+  check('argument parses', (() => { const a = parseArgument('P → Q, P', 'Q'); return !a.error && a.prem.length === 2 && eq(a.concl, Q); })());
+  check('argument: no premises', (() => { const a = parseArgument(' ', 'P ∨ ¬P'); return !a.error && a.prem.length === 0; })());
+  check('argument: error names the premise', (() => { const e = parseArgument('P → Q, (Q', 'P').error; return e && e.label === 'Premise 2' && /never closed/.test(e.msg) && e.src === '(Q'; })());
+  check('argument: error names the conclusion', (() => { const e = parseArgument('V → Q, Q', '(').error; return e && e.label === 'Conclusion' && /stops right after/.test(e.msg); })());
+  check('argument: single premise is not numbered', parseArgument('P Q', 'P').error.label === 'Premise');
+
+  // 11. Cites: other ways of writing the same list.
+  const cites = (t) => { const r = parseCites(t); return r.error ? 'error' : r.items.map((x) => (x.k === 'line' ? x.a : x.a + '-' + x.b)).join(','); };
+  check('cites: 2 & 3 and 2; 3', cites('2 & 3') === '2,3' && cites('2; 3') === '2,3');
+  check('cites: 2 to 7, 2 through 7, 2..7, 2…7', ['2 to 7', '2 through 7', '2..7', '2...7', '2…7', '2 – 7', '2—7', '2−7'].every((t) => cites(t) === '2-7'));
+  check('cites: trailing period', cites('2, 3.') === '2,3' && cites('lines 2 and 3.') === '2,3' && cites('1, 2–3, 4–5.') === '1,2-3,4-5');
+  check('cites: lesson style still works', cites('line 1, lines 2–3, lines 4–5') === '1,2-3,4-5' && cites('1–6 (discharge assumption 1)') === '1-6');
+  check('cites: rule names are still rejected', cites('modus ponens 2, 3') === 'error' && cites('2-') === 'error' && cites('1-2-3') === 'error');
+  check('cites: ∨-use with & and “to”', checkProof('(P ∨ Q) → (Q ∨ P)', EXAMPLES[2].lines.map((x, k) => (k === 5 ? { ...x, cites: '1 & 2 to 3 & 4 to 5.' } : x))).complete);
+
+  // 12. ↔-use works whichever cited line is the ↔.
+  const iffUse = (c, stmt) => checkProof(stmt, [L('P ↔ Q', 'given', '', 0), L('(P ↔ Q) ↔ R', 'given', '', 0), L(stmt, 'iffE', c, 0)]);
+  check('↔-use: both cite orders', iffUse('1, 2', 'R').complete && iffUse('2, 1', 'R').complete);
+  check('↔-use: wrong conclusion still flagged', (() => { const r = iffUse('1, 2', 'Q').lines[2]; return !r.ok && /gives R/.test(r.msg); })());
+  check('↔-use: plain case, both orders, both directions', ['1, 2', '2, 1'].every((c) =>
+    checkProof('Q', [L('P ↔ Q', 'given', '', 0), L('P', 'given', '', 0), L('Q', 'iffE', c, 0)]).complete
+    && checkProof('P', [L('P ↔ Q', 'given', '', 0), L('Q', 'given', '', 0), L('P', 'iffE', c, 0)]).complete));
+  check('↔-use: other line is not a side', (() => { const r = checkProof('Q', [L('P ↔ Q', 'given', '', 0), L('R', 'given', '', 0), L('Q', 'iffE', '1, 2', 0)]).lines[2]; return !r.ok && /one side of P ↔ Q/.test(r.msg); })());
+  check('↔-use: no ↔ cited', (() => { const r = checkProof('Q', [L('P', 'given', '', 0), L('Q', 'given', '', 0), L('Q', 'iffE', '1, 2', 0)]).lines[2]; return !r.ok && /Neither cited line is an ↔/.test(r.msg); })());
+
   return { pass, fail, lines: out };
 }
 
@@ -1177,6 +1401,25 @@ function el(tag, attrs, children) {
   }
   if (children) for (const c of children) if (c != null) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
   return e;
+}
+
+// The text of a failed parse with the part the error is about highlighted (a zero-width
+// span becomes a marked gap). Null when the span is the whole text and so narrows nothing down.
+function errorEcho(pb) {
+  if (!pb || !pb.span || !pb.src.trim()) return null;
+  const [a, b] = pb.span;
+  if (a <= 0 && b >= pb.src.length) return null;
+  const mark = a === b
+    ? el('mark', { class: 'gap', title: 'Something is missing here', text: '\u00a0' })
+    : el('mark', { text: pb.src.slice(a, b) });
+  return el('div', { class: 'perr' }, [pb.src.slice(0, a), mark, pb.src.slice(b)]);
+}
+// Fill a container with an error: the highlighted echo (if any), then the message.
+function showProblem(box, pb, msg) {
+  box.textContent = '';
+  const echo = errorEcho(pb);
+  if (echo) box.appendChild(echo);
+  if (msg) box.appendChild(document.createTextNode(msg));
 }
 
 // Replace ASCII shortcuts as you type, keeping the caret in place.
@@ -1208,7 +1451,7 @@ const Checker = (() => {
   const KEY = 'proofPlayground.v1';
   let state = { goal: '', lines: [], queue: [] };
   let chk = null;
-  let linesEl, goalEl, statusEl, oweEl, haveEl, hintBox, exportBox, revealBtn;
+  let linesEl, goalEl, goalErrEl, statusEl, oweEl, haveEl, hintBox, exportBox, revealBtn;
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } }
   function loadSaved() {
@@ -1299,8 +1542,10 @@ const Checker = (() => {
       const mark = row.querySelector('.mark');
       mark.className = 'mark ' + (blank ? '' : r.ok ? 'ok' : 'no');
       mark.textContent = blank ? '' : r.ok ? '✓' : '✗';
-      row.querySelector('.pmsg').textContent = blank ? '' : r.ok ? '' : r.msg;
+      if (blank || r.ok) row.querySelector('.pmsg').textContent = '';
+      else showProblem(row.querySelector('.pmsg'), r.problem, r.msg);
     });
+    showProblem(goalErrEl, chk.goalProblem, '');
     statusEl.textContent = chk.status;
     statusEl.className = 'pill ' + (chk.complete ? 'good' : chk.lines.some((r) => !r.ok) || chk.goalErr ? 'bad' : 'neutral');
     renderOweHave();
@@ -1354,6 +1599,7 @@ const Checker = (() => {
   function init() {
     linesEl = document.getElementById('lines');
     goalEl = document.getElementById('goal');
+    goalErrEl = document.getElementById('goal-err');
     statusEl = document.getElementById('proof-status');
     oweEl = document.getElementById('owe');
     haveEl = document.getElementById('have');
@@ -1429,7 +1675,13 @@ const Connective = (() => {
     const src = input.value.trim();
     if (!src) { out.appendChild(el('span', { class: 'muted', text: 'Type a statement above, or pick a preset.' })); return; }
     let f;
-    try { f = parse(src); } catch (e) { out.appendChild(el('span', { class: 'verdict bad', text: statementError(src, e) })); return; }
+    try { f = parse(src); } catch (e) {
+      const pb = parseProblem(e);
+      const echo = errorEcho(pb);
+      if (echo) out.appendChild(echo);
+      out.appendChild(el('span', { class: 'verdict bad', text: pb.msg }));
+      return;
+    }
     const dl = el('dl', { class: 'result-grid' });
     const row = (k, v) => { dl.appendChild(el('dt', { text: k })); dl.appendChild(el('dd', null, [v])); };
     row('Fully parenthesized', el('span', { class: 'mono', text: show(f, true) }));
@@ -1464,18 +1716,21 @@ const ValidOrNot = (() => {
     out.innerHTML = '';
     const ptext = pIn.value.trim(), ctext = cIn.value.trim();
     if (!ctext) { out.appendChild(el('p', { class: 'muted', text: 'Enter a conclusion (and optionally premises).' })); return; }
-    let prem = [], concl;
-    try {
-      prem = ptext ? ptext.split(',').map((s) => s.trim()).filter(Boolean).map((s) => parse(s)) : [];
-      concl = parse(ctext);
-    } catch (e) { out.appendChild(el('p', { class: 'verdict bad', text: statementError(ptext + ' ' + ctext, e) })); return; }
+    const arg = parseArgument(ptext, ctext);
+    if (arg.error) {
+      const echo = errorEcho(arg.error);
+      if (echo) out.appendChild(echo);
+      out.appendChild(el('p', { class: 'verdict bad', text: arg.error.label + ': ' + arg.error.msg }));
+      return;
+    }
+    const prem = arg.prem, concl = arg.concl;
     const tt = truthTable(prem, concl);
     if (tt.tooMany) { out.appendChild(el('p', { class: 'verdict bad', text: `Too many letters (${tt.vars.length}). Use at most 6.` })); return; }
     const kind = prem.length ? 'argument' : 'statement';
     if (tt.counterexamples === 0) {
       out.appendChild(el('p', { class: 'verdict good', text: prem.length
-        ? '✓ Valid: no row makes every premise true and the conclusion false. A proof exists using the §1.4 rules.'
-        : '✓ Always true (a tautology): every row is T. A proof exists using the §1.4 rules.' }));
+        ? '✓ Valid: no row makes every premise true and the conclusion false.'
+        : '✓ Always true (a tautology): every row is T.' }));
     } else {
       out.appendChild(el('p', { class: 'verdict bad', text: `✗ Not valid: ${tt.counterexamples} counterexample row${tt.counterexamples > 1 ? 's' : ''} (highlighted)${prem.length ? ', where every premise is true but the conclusion is false' : ', where the statement is false'}. So no proof of this ${kind} can exist.` }));
     }
@@ -1571,6 +1826,20 @@ function runSelfTest() {
   check('rule dropdowns list every rule', (() => {
     const s = document.querySelector('#lines select');
     return !s || s.querySelectorAll('option').length === RULES.length + 1;
+  })());
+  check('error echo highlights the offending part', (() => {
+    let d = null;
+    try { parse('(P Q) → R'); } catch (e) { d = errorEcho(parseProblem(e)); }
+    return !!d && d.textContent === '(P Q) → R' && d.querySelectorAll('mark').length === 1 && d.querySelector('mark').textContent === 'Q';
+  })());
+  check('error echo marks a gap where something is missing', (() => {
+    let d = null;
+    try { parse('P →'); } catch (e) { d = errorEcho(parseProblem(e)); }
+    return !!d && !!d.querySelector('mark.gap') && d.lastChild.previousSibling === d.querySelector('mark.gap');
+  })());
+  check('no echo when the whole text is the problem', (() => {
+    try { parse('PQ'); } catch (e) { return errorEcho(parseProblem(e)) === null; }
+    return false;
   })());
   const summary = `${r.pass} passed, ${r.fail} failed`;
   const outEl = document.getElementById('selftest-output');
