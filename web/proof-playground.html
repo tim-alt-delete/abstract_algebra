@@ -16,6 +16,7 @@
     --accent-soft: #f0e1cc;
     --good: #3d7a3d;
     --bad: #a8402f;
+    --warn: #8a6100;
     --code-bg: #efece3;
     --bar: #c9a77c;
     --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
@@ -31,6 +32,7 @@
       --accent-soft: #3a2f1d;
       --good: #6fbf6f;
       --bad: #e0776a;
+      --warn: #e3b341;
       --code-bg: #2a2b31;
       --bar: #8c6a3c;
       --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
@@ -178,6 +180,34 @@
   .ex-grid p { margin: 0; font-size: 0.88rem; color: var(--muted); }
   .ex-grid .btns { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: auto; }
 
+  /* ---------- Reference ---------- */
+  .pill.warn { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn); }
+  .note-warn { color: var(--warn); font-size: 0.9rem; margin: 0.3rem 0 0.6rem; }
+  .note-warn:empty { display: none; }
+  #goal-note { margin-top: -0.3rem; }
+  .ref-jump { display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; font-size: 0.9rem; }
+  #tab-reference > h3, #tab-reference .ref-cols h3 {
+    font-size: 1.05rem; margin: 1.5rem 0 0.4rem; padding-top: 1rem; border-top: 1px solid var(--border);
+  }
+  #tab-reference h4 { margin: 1.1rem 0 0.1rem; font-size: 0.95rem; }
+  #tab-reference h4 + p.help { margin-top: 0; }
+  .ref-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 1.5rem; }
+  .table-scroll { overflow-x: auto; }
+  table.ref { border-collapse: collapse; font-size: 0.9rem; margin: 0.4rem 0 0.9rem; width: 100%; }
+  table.ref th, table.ref td { border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
+  table.ref th { background: var(--code-bg); font-weight: 600; }
+  table.ref td.sym { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; white-space: nowrap; }
+  table.ref code { white-space: nowrap; }
+  .form-filter { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin: 0.6rem 0; font-size: 0.9rem; }
+  .form-filter input[type="text"] { flex: 1 1 260px; }
+  .form .claim { white-space: pre-wrap; font-weight: 600; }
+  .form .marks { display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; font-size: 0.82rem; }
+  .form .marks .pill { font-size: 0.78rem; }
+  .form .marks .dir { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .form .marks .dir.ok { color: var(--good); }
+  .form .marks .dir.no { color: var(--warn); }
+  .ex-grid p.see { font-style: italic; }
+
   footer.app-footer { max-width: 1100px; margin: 1.5rem auto 0; padding: 0 1rem; color: var(--muted); font-size: 0.85rem; }
   #selftest-output { white-space: pre-wrap; font-size: 0.85rem; background: var(--code-bg); padding: 1rem; border-radius: 8px; max-width: 1100px; margin: 1rem auto; }
   .hidden { display: none !important; }
@@ -202,6 +232,7 @@
   <button role="tab" id="tabbtn-connective" aria-controls="tab-connective" aria-selected="false" data-tab="connective">Main Connective</button>
   <button role="tab" id="tabbtn-valid" aria-controls="tab-valid" aria-selected="false" data-tab="valid">Valid or Not?</button>
   <button role="tab" id="tabbtn-examples" aria-controls="tab-examples" aria-selected="false" data-tab="examples">Examples &amp; Exercises</button>
+  <button role="tab" id="tabbtn-reference" aria-controls="tab-reference" aria-selected="false" data-tab="reference">Reference</button>
 </nav>
 
 <main>
@@ -221,6 +252,7 @@
       <span id="proof-status" class="pill neutral">Enter a goal</span>
     </div>
     <div id="goal-err"></div>
+    <div id="goal-note" class="note-warn"></div>
 
     <div class="symbar" id="symbar">
       <button class="btn small" data-sym="∧" title="and (type &amp;)">∧</button>
@@ -295,6 +327,100 @@
       through one line at a time. Exercises load with only the goal filled in. Drills load the lesson's broken or
       blank justifications for you to fix.</p>
     <div id="example-list" class="ex-grid"></div>
+  </section>
+
+  <!-- ===================== TAB: REFERENCE ===================== -->
+  <section id="tab-reference" class="panel" role="tabpanel" aria-labelledby="tabbtn-reference">
+    <h2>Reference</h2>
+    <p class="help">Things to look up while you write a proof: the rules the Proof Checker accepts, how statements
+      are grouped and typed, and a list of standard argument forms with their names.</p>
+    <div class="ref-jump" id="ref-jump">
+      <span class="muted">Jump to</span>
+      <button class="btn small" data-jump="ref-rules">The rules</button>
+      <button class="btn small" data-jump="ref-prec">Precedence</button>
+      <button class="btn small" data-jump="ref-typing">Typing symbols</button>
+      <button class="btn small" data-jump="ref-forms">Argument forms</button>
+      <button class="btn small" data-jump="ref-invalid">Common mistakes</button>
+    </div>
+
+    <h3 id="ref-rules">The rules <span class="muted">(&sect;1.4)</span></h3>
+    <p class="help">These are the only rules the Proof Checker accepts. Every connective has one rule that builds it
+      (intro) and one that takes it apart (use). The main connective of what you owe tells you which intro rule to
+      reach for.</p>
+    <div class="table-scroll">
+      <table class="ref">
+        <tr><th>To prove</th><th>Do this</th><th>Rule</th><th>Cites</th></tr>
+        <tr><td class="sym">P ∧ Q</td><td>Prove P. Prove Q.</td><td>∧-intro</td><td>2 lines</td></tr>
+        <tr><td class="sym">P → Q</td><td>Assume P, then derive Q.</td><td>→-intro</td><td>the whole box as a range, e.g. 2–7</td></tr>
+        <tr><td class="sym">P ∨ Q</td><td>Prove P. Or prove Q.</td><td>∨-intro</td><td>1 line</td></tr>
+        <tr><td class="sym">¬P</td><td>Assume P, then derive ⊥.</td><td>¬-intro</td><td>a box that ends in ⊥, as a range</td></tr>
+        <tr><td class="sym">P ↔ Q</td><td>Prove P → Q. Prove Q → P.</td><td>↔-intro</td><td>2 lines (the two →’s)</td></tr>
+        <tr><td class="sym">⊥</td><td>Derive some R and ¬R. That is ¬-use, below.</td><td>none</td><td></td></tr>
+      </table>
+      <table class="ref">
+        <tr><th>If you have</th><th>You may conclude</th><th>Rule</th><th>Cites</th></tr>
+        <tr><td class="sym">P ∧ Q</td><td>P. Or Q.</td><td>∧-use</td><td>1 line</td></tr>
+        <tr><td class="sym">P → Q</td><td>Q, if you also have P on a line by itself.</td><td>Modus ponens (→-use)</td><td>2 lines</td></tr>
+        <tr><td class="sym">P ∨ Q</td><td>R, if assuming P gives R and assuming Q gives R (cases).</td><td>∨-use (cases)</td><td>the ∨ line and both case boxes, e.g. 1, 2–3, 4–5</td></tr>
+        <tr><td class="sym">¬P</td><td>⊥, if you also have P.</td><td>¬-use</td><td>2 lines</td></tr>
+        <tr><td class="sym">P ↔ Q</td><td>Q if you also have P, or P if you also have Q.</td><td>↔-use</td><td>2 lines</td></tr>
+        <tr><td class="sym">⊥</td><td>Anything.</td><td>ex falso</td><td>1 line (the ⊥)</td></tr>
+      </table>
+      <table class="ref">
+        <tr><th>Starting lines</th><th>What it is</th><th>Rule</th><th>Cites</th></tr>
+        <tr><td class="sym">any</td><td>A fact you are handed. It goes at the top, outside every box.</td><td>Given</td><td>nothing</td></tr>
+        <tr><td class="sym">any</td><td>Something you suppose for now. It opens a box one level deeper, which →-intro, ¬-intro or ∨-use later closes.</td><td>Assumption</td><td>nothing</td></tr>
+      </table>
+    </div>
+
+    <div class="ref-cols">
+      <div>
+        <h3 id="ref-prec">Precedence <span class="muted">(&sect;1.3)</span></h3>
+        <p class="help">How a statement with no parentheses is grouped, tightest first.</p>
+        <table class="ref">
+          <tr><th>Order</th><th>Connective</th><th>Example</th></tr>
+          <tr><td>1 (tightest)</td><td class="sym">¬</td><td><code>¬P ∨ Q</code> means <code>(¬P) ∨ Q</code></td></tr>
+          <tr><td>2</td><td class="sym">∧</td><td><code>P ∧ Q ∨ R</code> means <code>(P ∧ Q) ∨ R</code></td></tr>
+          <tr><td>3</td><td class="sym">∨</td><td><code>P ∨ Q → R</code> means <code>(P ∨ Q) → R</code></td></tr>
+          <tr><td>4</td><td class="sym">→</td><td><code>P → Q ∧ R</code> means <code>P → (Q ∧ R)</code></td></tr>
+          <tr><td>5 (loosest)</td><td class="sym">↔</td><td><code>P → Q ↔ R</code> means <code>(P → Q) ↔ R</code></td></tr>
+        </table>
+        <p class="help">→ groups to the right: <code>P → Q → R</code> means <code>P → (Q → R)</code>. When in doubt,
+          write the parentheses. The Main Connective tab shows the grouping of any statement.</p>
+      </div>
+      <div>
+        <h3 id="ref-typing">Typing symbols</h3>
+        <p class="help">Each symbol appears as you type its shortcut. Variables are single capital letters.</p>
+        <table class="ref">
+          <thead><tr><th>Symbol</th><th>Read as</th><th>Type</th><th>Also accepted</th></tr></thead>
+          <tbody id="typing-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 id="ref-forms">Argument forms</h3>
+    <p class="help">Standard patterns of reasoning and their usual names. <b>⊢</b> is read “therefore”: the
+      premises are on its left and the conclusion on its right. Every form here is valid: no truth-table row makes
+      the premises true and the conclusion false.</p>
+    <p class="help">Valid is not the same as provable here. The &sect;1.4 rules have no double-negation or
+      proof-by-contradiction rule, so a few forms can’t be proved in the Proof Checker. Each form is marked
+      <span class="pill good">Provable with the §1.4 rules</span> or
+      <span class="pill warn">Needs a classical rule</span>.</p>
+    <div class="form-filter">
+      <input type="text" id="form-filter" class="formula" placeholder="Filter by name or symbols, e.g. morgan or ¬¬" autocomplete="off" spellcheck="false" aria-label="Filter argument forms">
+      <label><input type="checkbox" id="form-provable-only"> Hide forms that need a classical rule</label>
+      <span id="form-count" class="muted"></span>
+    </div>
+    <div id="form-list"></div>
+    <p class="help" style="margin-top:1rem;">The list, names and formulas are from Wikipedia,
+      <a id="forms-source" href="#" target="_blank" rel="noopener">Propositional logic &sect; List of classically valid
+      argument forms</a> (revision of 18 November 2026), rewritten in this lesson’s notation. The descriptions and the
+      provability marks are this page’s own.</p>
+
+    <h3 id="ref-invalid">Common mistakes <span class="muted">(&sect;1.8)</span></h3>
+    <p class="help">These look like the forms above but are <b>not</b> valid: some row makes the premises true and
+      the conclusion false.</p>
+    <div id="fallacy-list" class="ex-grid"></div>
   </section>
 
 </main>
@@ -571,6 +697,95 @@ function truthTable(premises, concl) {
     rows.push({ env, prem, concl: c, counter: prem.every(Boolean) && !c });
   }
   return { vars, rows, counterexamples: rows.filter((r) => r.counter).length };
+}
+
+/* ---------- Provability with the §1.4 rules ----------
+   "True in every row" and "provable with the §1.4 rules" are different things. The rules
+   have no double-negation or proof-by-contradiction rule (they are the rules of
+   intuitionistic logic), so some valid statements, such as P ∨ ¬P, have no proof here.
+   argumentStanding says where an argument stands:
+     'invalid'    some row makes the premises true and the conclusion false
+     'provable'   the §1.4 rules can prove it
+     'classical'  valid, but out of reach of the §1.4 rules
+     'unknown'    too big to decide */
+const PROVE_MAX_STEPS = 20000, PROVE_MAX_DEPTH = 1500;
+
+function argumentStanding(premises, concl, maxSteps = PROVE_MAX_STEPS) {
+  // Anything the rules prove is true in every row, so one counterexample row settles it.
+  const counter = findsCounterexample(premises, concl);
+  if (counter === true) return 'invalid';
+  const found = searchProof(premises, concl, maxSteps);
+  if (found === true) return 'provable';
+  return found === false && counter === false ? 'classical' : 'unknown';
+}
+
+// Is there a row that makes every premise true and the conclusion false? true or false,
+// or null when there are more than maxVars letters (too many rows to try).
+function findsCounterexample(premises, concl, maxVars = 12) {
+  const vars = Array.from(premises.reduce((acc, p) => varsOf(p, acc), varsOf(concl)));
+  if (vars.length > maxVars) return null;
+  for (let m = 0; m < (1 << vars.length); m++) {
+    const env = {};
+    vars.forEach((v, k) => { env[v] = ((m >> k) & 1) === 1; });
+    if (premises.every((p) => evalF(p, env)) && !evalF(concl, env)) return true;
+  }
+  return false;
+}
+
+// Do the §1.4 rules prove concl from premises? true or false, or null if the search was
+// cut off. It is Dyckhoff's contraction-free sequent calculus (G4ip): every rule makes
+// the problem smaller, so the search always stops without any loop checking.
+function searchProof(premises, concl, maxSteps = PROVE_MAX_STEPS) {
+  // ¬A is A → ⊥ and A ↔ B is (A → B) ∧ (B → A): exactly what their intro and use rules say.
+  const expand = (f) => {
+    switch (f.t) {
+      case 'var': case 'bot': return f;
+      case 'not': return Imp(expand(f.a), Bot);
+      case 'iff': { const a = expand(f.a), b = expand(f.b); return And(Imp(a, b), Imp(b, a)); }
+      default: return { t: f.t, a: expand(f.a), b: expand(f.b) };
+    }
+  };
+  const GAVE_UP = {};
+  let steps = 0;
+  const hasVar = (have, n) => have.some((x) => x.t === 'var' && x.n === n);
+
+  // Can goal be derived from the statements in have?
+  function prove(have, goal, depth) {
+    if (++steps > maxSteps || depth > PROVE_MAX_DEPTH) throw GAVE_UP;
+    const d = depth + 1;
+    // Steps that never lose anything: take them as soon as one applies.
+    for (let i = 0; i < have.length; i++) {
+      const h = have[i];
+      const rest = () => have.slice(0, i).concat(have.slice(i + 1));
+      if (h.t === 'bot') return true;                                                 // ex falso
+      if (h.t === 'and') return prove(rest().concat([h.a, h.b]), goal, d);              // ∧-use
+      if (h.t === 'or') return prove(rest().concat([h.a]), goal, d) && prove(rest().concat([h.b]), goal, d); // cases
+      if (h.t === 'imp') {
+        const A = h.a, B = h.b;
+        if (A.t === 'bot') return prove(rest(), goal, d);                              // ⊥ → B says nothing
+        if (A.t === 'var' && hasVar(have, A.n)) return prove(rest().concat([B]), goal, d); // modus ponens
+        if (A.t === 'and') return prove(rest().concat([Imp(A.a, Imp(A.b, B))]), goal, d);
+        if (A.t === 'or') return prove(rest().concat([Imp(A.a, B), Imp(A.b, B)]), goal, d);
+      }
+    }
+    if (goal.t === 'var' && hasVar(have, goal.n)) return true;
+    if (goal.t === 'and') return prove(have, goal.a, d) && prove(have, goal.b, d);      // ∧-intro
+    if (goal.t === 'imp') return prove(have.concat([goal.a]), goal.b, d);               // →-intro
+    // Steps that commit to a choice: try each, and back up if it fails.
+    if (goal.t === 'or' && (prove(have, goal.a, d) || prove(have, goal.b, d))) return true; // ∨-intro
+    for (let i = 0; i < have.length; i++) {
+      const h = have[i];
+      if (h.t !== 'imp' || h.a.t !== 'imp') continue;
+      // (C → D) → B: prove C → D (keeping D → B, which is all that is left to use), then use B.
+      const rest = have.slice(0, i).concat(have.slice(i + 1));
+      const C = h.a.a, D = h.a.b, B = h.b;
+      if (prove(rest.concat([Imp(D, B)]), Imp(C, D), d) && prove(rest.concat([B]), goal, d)) return true;
+    }
+    return false;
+  }
+
+  try { return prove(premises.map(expand), expand(concl), 0); }
+  catch (e) { if (e === GAVE_UP) return null; throw e; }
 }
 
 /* ---------- Rules ---------- */
@@ -1135,6 +1350,142 @@ const VN_PRESETS = [
   { label: 'Exercise 3 (always true)', p: '', c: '(P ∧ (Q ∨ R)) → ((P ∧ Q) ∨ (P ∧ R))' },
 ];
 
+/* =====================================================================
+   Reference tab data.
+   ARGUMENT_FORMS is the list at
+   https://en.wikipedia.org/wiki/Propositional_logic#List_of_classically_valid_argument_forms
+   (revision 1386418672), with the names and formulas as given there but in the lesson's
+   notation: capital letters, premises separated by commas, ⊢ for "therefore".
+     kind 'rule':   p ⊢ c
+     kind 'equiv':  l ⊣⊢ r   (both directions)
+     kind 'taut':   ⊢ c      (no premises)
+   says is a plain-English reading, see is where the form turns up in Lesson 1. Whether
+   the §1.4 rules can prove a form is computed (argumentStanding), not stored here.
+   ===================================================================== */
+const WIKI_FORMS_URL = 'https://en.wikipedia.org/w/index.php?title=Propositional_logic&oldid=1386418672#List_of_classically_valid_argument_forms';
+
+const ARGUMENT_FORMS = [
+  { id: 'mp', kind: 'rule', name: 'Modus ponens', p: ['P → Q', 'P'], c: 'Q',
+    says: 'If P then Q. P. So Q.', see: 'This is the §1.4 rule modus ponens (→-use).' },
+  { id: 'mt', kind: 'rule', name: 'Modus tollens', p: ['P → Q', '¬Q'], c: '¬P',
+    says: 'If P then Q. Not Q. So not P.', see: 'Exercise 2 uses the same idea.' },
+  { id: 'hs', kind: 'rule', name: 'Hypothetical syllogism', p: ['P → Q', 'Q → R'], c: 'P → R',
+    says: 'If P then Q, and if Q then R. So if P then R: implications chain.', see: 'Worked example 1 (§1.9) proves this.' },
+  { id: 'ds', kind: 'rule', name: 'Disjunctive syllogism', p: ['P ∨ Q', '¬P'], c: 'Q',
+    says: 'P or Q. Not P. So Q: ruling out one side of an “or” leaves the other.' },
+  { id: 'cd', kind: 'rule', name: 'Constructive dilemma', p: ['P → Q', 'R → S', 'P ∨ R'], c: 'Q ∨ S',
+    says: 'P or R holds, and each one leads somewhere. So Q or S holds.' },
+  { id: 'dd', kind: 'rule', name: 'Destructive dilemma', p: ['P → Q', 'R → S', '¬Q ∨ ¬S'], c: '¬P ∨ ¬R',
+    says: 'Q or S fails, and each one follows from something. So P or R fails.' },
+  { id: 'bd', kind: 'rule', name: 'Bidirectional dilemma', p: ['P → Q', 'R → S', 'P ∨ ¬S'], c: 'Q ∨ ¬R',
+    says: 'Either P holds, which gives Q, or S fails, which rules out R.' },
+  { id: 'simp', kind: 'rule', name: 'Simplification', p: ['P ∧ Q'], c: 'P',
+    says: 'From an “and” you may keep one side.', see: 'This is the §1.4 rule ∧-use.' },
+  { id: 'conj', kind: 'rule', name: 'Conjunction', p: ['P', 'Q'], c: 'P ∧ Q',
+    says: 'Two statements you have separately can be joined with “and”.', see: 'This is the §1.4 rule ∧-intro.' },
+  { id: 'add', kind: 'rule', name: 'Addition', p: ['P'], c: 'P ∨ Q',
+    says: 'If P holds then so does “P or Q”, whatever Q is.', see: 'This is the §1.4 rule ∨-intro.' },
+  { id: 'export', kind: 'rule', name: 'Exportation', p: ['(P ∧ Q) → R'], c: 'P → (Q → R)',
+    says: 'An implication that needs P and Q together can take them one at a time.' },
+  { id: 'import', kind: 'rule', name: 'Importation', p: ['P → (Q → R)'], c: '(P ∧ Q) → R',
+    says: 'The reverse of exportation: two antecedents taken one at a time can be taken together.' },
+  { id: 'explosion', kind: 'rule', name: 'Explosion', p: ['P ∧ ¬P'], c: 'Q',
+    says: 'From a contradiction, anything follows.', see: 'In a proof: ∧-use twice, ¬-use to get ⊥, then ex falso.' },
+
+  { id: 'comp-and', kind: 'equiv', name: 'Composition of conjunction', l: '(P → Q) ∧ (P → R)', r: 'P → (Q ∧ R)',
+    says: 'P implies Q and P implies R, exactly when P implies both at once.', see: 'Worked example 2 (§1.10) proves left to right.' },
+  { id: 'comp-or', kind: 'equiv', name: 'Composition of disjunction', l: '(P → Q) ∨ (P → R)', r: 'P → (Q ∨ R)',
+    says: 'P implies Q or P implies R, exactly when P implies “Q or R”.' },
+  { id: 'dm1', kind: 'equiv', name: 'De Morgan’s theorem (1)', l: '¬(P ∧ Q)', r: '¬P ∨ ¬Q',
+    says: '“Not both” is the same as “at least one is false”.' },
+  { id: 'dm2', kind: 'equiv', name: 'De Morgan’s theorem (2)', l: '¬(P ∨ Q)', r: '¬P ∧ ¬Q',
+    says: '“Neither” is the same as “both are false”.' },
+  { id: 'comm-or', kind: 'equiv', name: 'Commutation (1)', l: 'P ∨ Q', r: 'Q ∨ P',
+    says: 'The order of the two sides of an “or” doesn’t matter.', see: 'Worked example 3 (§1.11) proves this.' },
+  { id: 'comm-and', kind: 'equiv', name: 'Commutation (2)', l: 'P ∧ Q', r: 'Q ∧ P',
+    says: 'The order of the two sides of an “and” doesn’t matter.', see: 'Exercise 1.' },
+  { id: 'comm-iff', kind: 'equiv', name: 'Commutation (3)', l: 'P ↔ Q', r: 'Q ↔ P',
+    says: 'The order of the two sides of an “iff” doesn’t matter.' },
+  { id: 'assoc-or', kind: 'equiv', name: 'Association (1)', l: 'P ∨ (Q ∨ R)', r: '(P ∨ Q) ∨ R',
+    says: 'In a chain of “or”s, the grouping doesn’t matter.' },
+  { id: 'assoc-and', kind: 'equiv', name: 'Association (2)', l: 'P ∧ (Q ∧ R)', r: '(P ∧ Q) ∧ R',
+    says: 'In a chain of “and”s, the grouping doesn’t matter.' },
+  { id: 'dist-and', kind: 'equiv', name: 'Distribution (1)', l: 'P ∧ (Q ∨ R)', r: '(P ∧ Q) ∨ (P ∧ R)',
+    says: '“And” distributes over “or”, like multiplying out a bracket.', see: 'Exercise 3 is left to right.' },
+  { id: 'dist-or', kind: 'equiv', name: 'Distribution (2)', l: 'P ∨ (Q ∧ R)', r: '(P ∨ Q) ∧ (P ∨ R)',
+    says: '“Or” distributes over “and” as well.' },
+  { id: 'dn', kind: 'equiv', name: 'Double negation', l: 'P', r: '¬¬P',
+    says: 'A statement is the same as the negation of its negation.' },
+  { id: 'transp', kind: 'equiv', name: 'Transposition', l: 'P → Q', r: '¬Q → ¬P',
+    says: 'An implication is the same as its contrapositive.', see: 'Exercise 2 is left to right.' },
+  { id: 'mat-imp', kind: 'equiv', name: 'Material implication', l: 'P → Q', r: '¬P ∨ Q',
+    says: '“If P then Q” is the same as “P is false or Q is true”.' },
+  { id: 'mat-eq1', kind: 'equiv', name: 'Material equivalence (1)', l: 'P ↔ Q', r: '(P → Q) ∧ (Q → P)',
+    says: '“P iff Q” is the two implications together.', see: 'This is why ↔-intro cites the two → lines.' },
+  { id: 'mat-eq2', kind: 'equiv', name: 'Material equivalence (2)', l: 'P ↔ Q', r: '(P ∧ Q) ∨ (¬P ∧ ¬Q)',
+    says: '“P iff Q” means both are true or both are false.' },
+  { id: 'mat-eq3', kind: 'equiv', name: 'Material equivalence (3)', l: 'P ↔ Q', r: '(P ∨ ¬Q) ∧ (¬P ∨ Q)',
+    says: '“P iff Q” as its two implications, each rewritten as an “or” by material implication.' },
+  { id: 'idem-or', kind: 'equiv', name: 'Idempotence of disjunction', l: 'P', r: 'P ∨ P',
+    says: 'Repeating a statement in an “or” adds nothing.' },
+  { id: 'idem-and', kind: 'equiv', name: 'Idempotence of conjunction', l: 'P', r: 'P ∧ P',
+    says: 'Repeating a statement in an “and” adds nothing.' },
+
+  { id: 'lem', kind: 'taut', name: 'Law of excluded middle (tertium non datur)', c: 'P ∨ ¬P',
+    says: 'Every statement is true or its negation is.' },
+  { id: 'lnc', kind: 'taut', name: 'Law of non-contradiction', c: '¬(P ∧ ¬P)',
+    says: 'No statement is true together with its negation.' },
+];
+
+const FORM_KINDS = [
+  { kind: 'rule', title: 'Rules', blurb: 'From the premises on the left of ⊢, conclude the statement on its right.' },
+  { kind: 'equiv', title: 'Equivalences', blurb: '⊣⊢ means it works in both directions: each side lets you conclude the other.' },
+  { kind: 'taut', title: 'Always true', blurb: 'No premises: the statement holds by itself.' },
+];
+
+/* The §1.8 mistakes: forms that look like the ones above but are not valid. */
+const FALLACIES = [
+  { name: 'Affirming the consequent', p: ['P → Q', 'Q'], c: 'P',
+    says: 'Q can be true for another reason. Wet ground doesn’t show that it rained.', near: 'Modus ponens' },
+  { name: 'Denying the antecedent', p: ['P → Q', '¬P'], c: '¬Q',
+    says: 'Q can be true without P. No rain doesn’t show that the ground is dry.', near: 'Modus tollens' },
+  { name: 'Converse', p: ['P → Q'], c: 'Q → P',
+    says: 'An implication doesn’t run backwards.', near: 'Transposition' },
+  { name: 'Splitting an “or”', p: ['P ∨ Q'], c: 'P',
+    says: 'An “or” doesn’t say which side holds. Use cases (∨-use) instead.', near: 'Disjunctive syllogism' },
+];
+
+/* Every way to type each symbol. The first is the one shown on the symbol bar. */
+const SHORTCUTS = [
+  { sym: '∧', read: 'and', type: '&', also: ['&&', '/\\', '^'] },
+  { sym: '∨', read: 'or', type: '|', also: ['||', '\\/'] },
+  { sym: '¬', read: 'not', type: '~', also: ['!'] },
+  { sym: '→', read: 'implies (if … then)', type: '->', also: ['=>', '-->', '==>', '⇒', '⊃'] },
+  { sym: '↔', read: 'iff (if and only if)', type: '<->', also: ['<=>', '⇔', '≡'] },
+  { sym: '⊥', read: 'contradiction (“bottom”)', type: '_|_', also: ['False'] },
+];
+
+// A form as one or two arguments {p: premises, c: conclusion}: an equivalence is two.
+function formDirections(fm) {
+  if (fm.kind === 'equiv') return [{ p: [fm.l], c: fm.r }, { p: [fm.r], c: fm.l }];
+  return [{ p: fm.p || [], c: fm.c }];
+}
+const sequentText = (d) => (d.p.length ? d.p.join(', ') + ' ' : '') + '⊢ ' + d.c;
+const formText = (fm) => (fm.kind === 'equiv' ? fm.l + '  ⊣⊢  ' + fm.r : sequentText(formDirections(fm)[0]));
+// Each direction with its text and where it stands ('provable', 'classical', …).
+function formStatus(fm) {
+  return formDirections(fm).map((d) => ({ ...d, text: sequentText(d), standing: argumentStanding(d.p.map((x) => parse(x)), parse(d.c)) }));
+}
+
+const CLASSICAL_NOTE = 'It needs a classical rule such as double negation (¬¬P ⊢ P), which Lesson 1 doesn’t have.';
+
+// A goal that is valid but out of reach of the §1.4 rules: say so before anyone gets stuck.
+function goalAdvice(goal, givens) {
+  if (!goal || argumentStanding(givens, goal) !== 'classical') return '';
+  return (givens.length ? 'This goal does follow from the givens' : 'This goal is true in every row')
+    + ', but the §1.4 rules can’t prove it. ' + CLASSICAL_NOTE + ' See the Reference tab.';
+}
+
 const INTRO_FOR = {
   imp: '→-intro: assume the left side (one level deeper) and derive the right side.',
   and: '∧-intro: prove each side on its own line, then combine them.',
@@ -1386,6 +1737,108 @@ function runSelfTestCore() {
   check('↔-use: other line is not a side', (() => { const r = checkProof('Q', [L('P ↔ Q', 'given', '', 0), L('R', 'given', '', 0), L('Q', 'iffE', '1, 2', 0)]).lines[2]; return !r.ok && /one side of P ↔ Q/.test(r.msg); })());
   check('↔-use: no ↔ cited', (() => { const r = checkProof('Q', [L('P', 'given', '', 0), L('Q', 'given', '', 0), L('Q', 'iffE', '1, 2', 0)]).lines[2]; return !r.ok && /Neither cited line is an ↔/.test(r.msg); })());
 
+  // 13. Provability with the §1.4 rules (argumentStanding / searchProof).
+  const stands = (p, c) => argumentStanding(p.map((x) => parse(x)), parse(c));
+  check('provable: the §1.4 rules themselves', [
+    [['P', 'Q'], 'P ∧ Q'], [['P ∧ Q'], 'Q'], [['P'], 'P ∨ Q'], [['P → Q', 'P'], 'Q'], [['P', '¬P'], '⊥'], [['⊥'], 'P'],
+    [['P ↔ Q', 'Q'], 'P'], [['P → Q', 'Q → P'], 'P ↔ Q'], [[], 'P → P'], [['P ∨ Q', 'P → R', 'Q → R'], 'R'], [['P'], 'Q → P'],
+  ].every(([p, c]) => stands(p, c) === 'provable'));
+  check('provable without a classical rule', [
+    [[], '¬¬(P ∨ ¬P)'], [['¬¬¬P'], '¬P'], [['P'], '¬¬P'], [[], '¬¬(¬¬P → P)'], [['¬P ∨ ¬Q'], '¬(P ∧ Q)'], [[], '¬¬¬P ↔ ¬P'],
+  ].every(([p, c]) => stands(p, c) === 'provable'));
+  check('valid but needs a classical rule', [
+    [[], 'P ∨ ¬P'], [['¬¬P'], 'P'], [[], '((P → Q) → P) → P'], [[], '(P → Q) ∨ (Q → P)'], [[], '¬P ∨ ¬¬P'],
+    [['¬(P ∧ Q)'], '¬P ∨ ¬Q'], [['¬Q → ¬P'], 'P → Q'], [['¬P → ⊥'], 'P'],
+  ].every(([p, c]) => stands(p, c) === 'classical'));
+  check('not valid is never called provable', [[[], 'P'], [['P → Q', 'Q'], 'P'], [['P ∨ Q'], 'P'], [[], '⊥']].every(([p, c]) => stands(p, c) === 'invalid'));
+  // The search alone (no truth-table shortcut) must never prove something a truth table rejects,
+  // and by Glivenko's theorem it proves ¬¬A exactly when A is true in every row.
+  check('search agrees with truth tables on 600 generated statements', (() => {
+    let seed = 7;
+    const next = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+    const gen = (d) => {
+      if (d === 0 || next(4) === 0) return next(12) === 0 ? Bot : V('PQR'[next(3)]);
+      const k = next(5);
+      return k === 0 ? Not(gen(d - 1)) : [And, Or, Imp, Iff][k - 1](gen(d - 1), gen(d - 1));
+    };
+    let decided = 0;
+    for (let k = 0; k < 600; k++) {
+      const f = gen(3);
+      const valid = findsCounterexample([], f) === false;
+      const direct = searchProof([], f), doubled = searchProof([], Not(Not(f)));
+      if (direct === true && !valid) return false;
+      if (doubled !== null && doubled !== valid) return false;
+      if (direct !== null && doubled !== null) decided++;
+    }
+    return decided > 500;
+  })());
+  check('search gives up cleanly at its step limit', searchProof([], parse('(P → Q) → (¬Q → ¬P)'), 3) === null
+    && argumentStanding([], parse('(P → Q) → (¬Q → ¬P)'), 3) === 'unknown');
+  check('goal advice only for valid-but-unprovable goals', /can’t prove it/.test(goalAdvice(parse('P ∨ ¬P'), []))
+    && /follow from the givens/.test(goalAdvice(parse('P'), [parse('¬¬P')]))
+    && goalAdvice(parse('P → P'), []) === '' && goalAdvice(parse('P'), []) === '' && goalAdvice(null, []) === '');
+
+  // 14. Reference: the argument forms list.
+  check('34 argument forms, with unique ids and names', ARGUMENT_FORMS.length === 34
+    && new Set(ARGUMENT_FORMS.map((fm) => fm.id)).size === 34 && new Set(ARGUMENT_FORMS.map((fm) => fm.name)).size === 34);
+  check('forms by kind: 13 rules, 19 equivalences, 2 always true', FORM_KINDS.map((g) => ARGUMENT_FORMS.filter((fm) => fm.kind === g.kind).length).join() === '13,19,2');
+  const status = ARGUMENT_FORMS.map((fm) => ({ fm, dirs: (() => { try { return formStatus(fm); } catch (e) { return null; } })() }));
+  check('every form parses', status.every((x) => x.dirs));
+  check('every form is valid (no counterexample row), in every direction', status.every((x) => x.dirs && x.dirs.every((d) => d.standing === 'provable' || d.standing === 'classical')));
+  check('53 directions: 45 provable, 8 need a classical rule', (() => {
+    const all = status.flatMap((x) => x.dirs || []);
+    return all.length === 53 && all.filter((d) => d.standing === 'provable').length === 45 && all.filter((d) => d.standing === 'classical').length === 8;
+  })());
+  check('exactly these directions need a classical rule', status.flatMap((x) => (x.dirs || []).filter((d) => d.standing !== 'provable').map((d) => x.fm.id + ': ' + d.text)).sort().join(' | ') === [
+    'comp-or: P → (Q ∨ R) ⊢ (P → Q) ∨ (P → R)', 'dm1: ¬(P ∧ Q) ⊢ ¬P ∨ ¬Q', 'dn: ¬¬P ⊢ P', 'lem: ⊢ P ∨ ¬P', 'mat-eq2: P ↔ Q ⊢ (P ∧ Q) ∨ (¬P ∧ ¬Q)',
+    'mat-eq3: P ↔ Q ⊢ (P ∨ ¬Q) ∧ (¬P ∨ Q)', 'mat-imp: P → Q ⊢ ¬P ∨ Q', 'transp: ¬Q → ¬P ⊢ P → Q',
+  ].sort().join(' | '));
+  check('form text', formText(ARGUMENT_FORMS[0]) === 'P → Q, P ⊢ Q' && formText(ARGUMENT_FORMS.find((fm) => fm.id === 'dn')) === 'P  ⊣⊢  ¬¬P'
+    && formText(ARGUMENT_FORMS.find((fm) => fm.id === 'lem')) === '⊢ P ∨ ¬P');
+  check('the §1.8 mistakes are not valid', FALLACIES.length === 4 && FALLACIES.every((fx) => stands(fx.p, fx.c) === 'invalid')
+    && FALLACIES.every((fx) => ARGUMENT_FORMS.some((fm) => fm.name === fx.near)));
+  check('every listed way of typing a symbol gives that symbol', SHORTCUTS.length === 6
+    && SHORTCUTS.every((sc) => [sc.type, ...sc.also].every((x) => normalizeAscii(x) === sc.sym && Array.from(x).reduce((v, k) => normalizeAscii(v + k), '') === sc.sym)));
+
+  // "Provable" must mean the Proof Checker really accepts a proof. Check that on real proofs,
+  // starting from exactly what the Reference tab loads: the premises as Givens, the conclusion as goal.
+  const given = (p) => p.map((x) => L(x, 'given', '', 0));
+  const FORM_PROOFS = [
+    ['Modus tollens', ['P → Q', '¬Q'], '¬P', [
+      L('P', 'assume', '', 1), L('Q', 'mp', '1, 3', 1), L('⊥', 'notE', '2, 4', 1), L('¬P', 'notI', '3–5', 0)]],
+    ['Disjunctive syllogism', ['P ∨ Q', '¬P'], 'Q', [
+      L('P', 'assume', '', 1), L('⊥', 'notE', '2, 3', 1), L('Q', 'exfalso', '4', 1), L('Q', 'assume', '', 1), L('Q', 'orE', '1, 3–5, 6–6', 0)]],
+    ['Destructive dilemma', ['P → Q', 'R → S', '¬Q ∨ ¬S'], '¬P ∨ ¬R', [
+      L('¬Q', 'assume', '', 1), L('P', 'assume', '', 2), L('Q', 'mp', '1, 5', 2), L('⊥', 'notE', '4, 6', 2), L('¬P', 'notI', '5–7', 1), L('¬P ∨ ¬R', 'orI', '8', 1),
+      L('¬S', 'assume', '', 1), L('R', 'assume', '', 2), L('S', 'mp', '2, 11', 2), L('⊥', 'notE', '10, 12', 2), L('¬R', 'notI', '11–13', 1), L('¬P ∨ ¬R', 'orI', '14', 1),
+      L('¬P ∨ ¬R', 'orE', '3, 4–9, 10–15', 0)]],
+    ['Explosion', ['P ∧ ¬P'], 'Q', [L('P', 'andE', '1', 0), L('¬P', 'andE', '1', 0), L('⊥', 'notE', '2, 3', 0), L('Q', 'exfalso', '4', 0)]],
+    ['Law of non-contradiction', [], '¬(P ∧ ¬P)', [
+      L('P ∧ ¬P', 'assume', '', 1), L('P', 'andE', '1', 1), L('¬P', 'andE', '1', 1), L('⊥', 'notE', '2, 3', 1), L('¬(P ∧ ¬P)', 'notI', '1–4', 0)]],
+    ['Double negation, left to right', ['P'], '¬¬P', [L('¬P', 'assume', '', 1), L('⊥', 'notE', '1, 2', 1), L('¬¬P', 'notI', '2–3', 0)]],
+    ['De Morgan (1), right to left', ['¬P ∨ ¬Q'], '¬(P ∧ Q)', [
+      L('P ∧ Q', 'assume', '', 1),
+      L('¬P', 'assume', '', 2), L('P', 'andE', '2', 2), L('⊥', 'notE', '3, 4', 2),
+      L('¬Q', 'assume', '', 2), L('Q', 'andE', '2', 2), L('⊥', 'notE', '6, 7', 2),
+      L('⊥', 'orE', '1, 3–5, 6–8', 1), L('¬(P ∧ Q)', 'notI', '2–9', 0)]],
+    ['Material equivalence (3), right to left', ['(P ∨ ¬Q) ∧ (¬P ∨ Q)'], 'P ↔ Q', [
+      L('P ∨ ¬Q', 'andE', '1', 0), L('¬P ∨ Q', 'andE', '1', 0),
+      L('P', 'assume', '', 1), L('¬P', 'assume', '', 2), L('⊥', 'notE', '4, 5', 2), L('Q', 'exfalso', '6', 2), L('Q', 'assume', '', 2),
+      L('Q', 'orE', '3, 5–7, 8–8', 1), L('P → Q', 'impI', '4–9', 0),
+      L('Q', 'assume', '', 1), L('P', 'assume', '', 2), L('¬Q', 'assume', '', 2), L('⊥', 'notE', '11, 13', 2), L('P', 'exfalso', '14', 2),
+      L('P', 'orE', '2, 12–12, 13–15', 1), L('Q → P', 'impI', '11–16', 0), L('P ↔ Q', 'iffI', '10, 17', 0)]],
+    // No rule copies a line into a box, but ∧-intro then ∧-use does the job.
+    ['a Given used as the last line of a box', ['P'], 'Q → P', [
+      L('Q', 'assume', '', 1), L('P ∧ P', 'andI', '1, 1', 1), L('P', 'andE', '3', 1), L('Q → P', 'impI', '2–4', 0)]],
+  ];
+  FORM_PROOFS.forEach(([name, p, c, lines]) => {
+    const res = checkProof(c, given(p).concat(lines));
+    const badLines = res.lines.map((r, k) => (r.ok ? null : (k + 1) + ': ' + r.msg)).filter(Boolean);
+    check(`checker accepts a proof of ${name}` + (badLines.length ? ' [' + badLines.join(' | ') + ']' : ''), res.complete && stands(p, c) === 'provable');
+  });
+  check('checker proofs cover forms from the list', ['Modus tollens', 'Disjunctive syllogism', 'Destructive dilemma', 'Explosion', 'Law of non-contradiction']
+    .every((nm) => { const fm = ARGUMENT_FORMS.find((x) => x.name.startsWith(nm)); const pr = FORM_PROOFS.find((x) => x[0] === nm); return fm && pr && formText(fm) === sequentText({ p: pr[1], c: pr[2] }); }));
+
   return { pass, fail, lines: out };
 }
 
@@ -1451,7 +1904,8 @@ const Checker = (() => {
   const KEY = 'proofPlayground.v1';
   let state = { goal: '', lines: [], queue: [] };
   let chk = null;
-  let linesEl, goalEl, goalErrEl, statusEl, oweEl, haveEl, hintBox, exportBox, revealBtn;
+  let linesEl, goalEl, goalErrEl, goalNoteEl, statusEl, oweEl, haveEl, hintBox, exportBox, revealBtn;
+  let adviceKey = null, advice = '';
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } }
   function loadSaved() {
@@ -1546,11 +2000,22 @@ const Checker = (() => {
       else showProblem(row.querySelector('.pmsg'), r.problem, r.msg);
     });
     showProblem(goalErrEl, chk.goalProblem, '');
+    goalNoteEl.textContent = goalNote();
     statusEl.textContent = chk.status;
     statusEl.className = 'pill ' + (chk.complete ? 'good' : chk.lines.some((r) => !r.ok) || chk.goalErr ? 'bad' : 'neutral');
     renderOweHave();
     hintBox.classList.add('hidden');
     exportBox.classList.add('hidden');
+  }
+
+  // A warning when the goal is valid but the §1.4 rules can't reach it. The answer only
+  // depends on the goal and the givens, so it is recomputed only when those change.
+  function goalNote() {
+    if (!chk.goal) return '';
+    const givens = state.lines.map((ln, i) => (ln.rule === 'given' ? chk.lines[i].f : null)).filter(Boolean);
+    const key = [chk.goal, ...givens].map((f) => show(f)).join(' | ');
+    if (key !== adviceKey) { adviceKey = key; advice = goalAdvice(chk.goal, givens); }
+    return advice;
   }
 
   function renderOweHave() {
@@ -1600,6 +2065,7 @@ const Checker = (() => {
     linesEl = document.getElementById('lines');
     goalEl = document.getElementById('goal');
     goalErrEl = document.getElementById('goal-err');
+    goalNoteEl = document.getElementById('goal-note');
     statusEl = document.getElementById('proof-status');
     oweEl = document.getElementById('owe');
     haveEl = document.getElementById('have');
@@ -1728,9 +2194,13 @@ const ValidOrNot = (() => {
     if (tt.tooMany) { out.appendChild(el('p', { class: 'verdict bad', text: `Too many letters (${tt.vars.length}). Use at most 6.` })); return; }
     const kind = prem.length ? 'argument' : 'statement';
     if (tt.counterexamples === 0) {
-      out.appendChild(el('p', { class: 'verdict good', text: prem.length
+      const standing = argumentStanding(prem, concl);
+      out.appendChild(el('p', { class: 'verdict good', text: (prem.length
         ? '✓ Valid: no row makes every premise true and the conclusion false.'
-        : '✓ Always true (a tautology): every row is T.' }));
+        : '✓ Always true (a tautology): every row is T.')
+        + (standing === 'provable' ? ' It can be proved with the §1.4 rules.' : '') }));
+      if (standing === 'classical') out.appendChild(el('p', { class: 'note-warn', text: 'But the §1.4 rules can’t prove it. ' + CLASSICAL_NOTE + ' See the Reference tab.' }));
+      if (standing === 'unknown') out.appendChild(el('p', { class: 'note-warn', text: 'It is too large to tell whether the §1.4 rules can prove it.' }));
     } else {
       out.appendChild(el('p', { class: 'verdict bad', text: `✗ Not valid: ${tt.counterexamples} counterexample row${tt.counterexamples > 1 ? 's' : ''} (highlighted)${prem.length ? ', where every premise is true but the conclusion is false' : ', where the statement is false'}. So no proof of this ${kind} can exist.` }));
     }
@@ -1766,12 +2236,20 @@ const ValidOrNot = (() => {
     pIn.value = VN_PRESETS[1].p; cIn.value = VN_PRESETS[1].c;
     update();
   }
-  return { init };
+  function set(premises, concl) { pIn.value = premises; cIn.value = concl; update(); }
+  return { init, set };
 })();
 
 /* =====================================================================
    Tab: Examples & Exercises
    ===================================================================== */
+// Put a goal (and any starting lines) into the Proof Checker and switch to it.
+function loadIntoChecker(ex, mode) {
+  if (Checker.hasWork() && !confirm('Replace the proof currently in the checker?')) return;
+  Checker.load(ex, mode);
+  activateTab('checker');
+}
+
 const Examples = (() => {
   function init() {
     const list = document.getElementById('example-list');
@@ -1785,9 +2263,7 @@ const Examples = (() => {
       const go = (label, mode, primary) => {
         const b = el('button', { class: 'btn small' + (primary ? ' primary' : ''), text: label });
         b.addEventListener('click', () => {
-          if (Checker.hasWork() && !confirm('Replace the proof currently in the checker?')) return;
-          Checker.load(ex, mode);
-          activateTab('checker');
+          loadIntoChecker(ex, mode);
         });
         btns.appendChild(b);
       };
@@ -1801,9 +2277,127 @@ const Examples = (() => {
 })();
 
 /* =====================================================================
+   Tab: Reference
+   ===================================================================== */
+const Reference = (() => {
+  let filterEl, onlyEl, countEl;
+  const cards = [];   // { el, text, classical, kind }
+  const groups = [];  // { kind, el }
+
+  const openTruthTable = (premises, concl) => { ValidOrNot.set(premises.join(', '), concl); activateTab('valid'); };
+  const button = (label, title, fn, primary) => {
+    const b = el('button', { class: 'btn small' + (primary ? ' primary' : ''), text: label, title });
+    b.addEventListener('click', fn);
+    return b;
+  };
+
+  function formCard(fm) {
+    const dirs = formStatus(fm);
+    const classical = dirs.some((d) => d.standing !== 'provable');
+    const card = el('div', { class: 'card form', 'data-form': fm.id });
+    card.appendChild(el('h3', { text: fm.name, style: 'margin:0' }));
+    card.appendChild(el('div', { class: 'claim', text: formText(fm) }));
+    card.appendChild(el('p', { text: fm.says }));
+
+    const marks = el('div', { class: 'marks' });
+    if (!classical) {
+      marks.appendChild(el('span', { class: 'pill good', text: 'Provable with the §1.4 rules' + (dirs.length > 1 ? ', both directions' : '') }));
+    } else if (dirs.length === 1) {
+      marks.appendChild(el('span', { class: 'pill warn', text: 'Needs a classical rule' }));
+    } else {
+      marks.appendChild(el('span', { class: 'pill warn', text: 'One direction needs a classical rule' }));
+      dirs.forEach((d) => {
+        const ok = d.standing === 'provable';
+        marks.appendChild(el('span', { class: 'dir ' + (ok ? 'ok' : 'no'), text: (ok ? '✓ ' : '✗ ') + d.text + (ok ? '   provable' : '   needs a classical rule') }));
+      });
+    }
+    card.appendChild(marks);
+    if (fm.see) card.appendChild(el('p', { class: 'see', text: fm.see }));
+
+    const btns = el('div', { class: 'btns' });
+    // An equivalence is one statement for the truth table: left ↔ right.
+    btns.appendChild(fm.kind === 'equiv'
+      ? button('Truth table', 'Open in Valid or Not?', () => openTruthTable([], show(Iff(parse(fm.l), parse(fm.r)))))
+      : button('Truth table', 'Open in Valid or Not?', () => openTruthTable(dirs[0].p, dirs[0].c)));
+    dirs.forEach((d, k) => {
+      if (d.standing !== 'provable') return;
+      const label = dirs.length === 1 ? 'Try in Proof Checker' : k === 0 ? 'Prove left to right' : 'Prove right to left';
+      btns.appendChild(button(label, 'Prove ' + d.text, () => loadIntoChecker({ goal: d.c, lines: d.p.map((x) => L(x, 'given', '', 0)) }, 'blank'), true));
+    });
+    card.appendChild(btns);
+
+    // What the filter searches: with spaces for words, and without them so "P→Q" matches "P → Q".
+    const words = [fm.name, formText(fm), ...dirs.map((d) => d.text), fm.says, fm.see || ''].join(' ').toLowerCase();
+    cards.push({ el: card, text: words + ' ' + words.replace(/\s+/g, ''), classical, kind: fm.kind });
+    return card;
+  }
+
+  function fallacyCard(fx) {
+    const card = el('div', { class: 'card form' });
+    card.appendChild(el('h3', { text: fx.name, style: 'margin:0' }));
+    card.appendChild(el('div', { class: 'claim', text: sequentText(fx) }));
+    card.appendChild(el('p', { text: fx.says }));
+    card.appendChild(el('div', { class: 'marks' }, [el('span', { class: 'pill bad', text: 'Not valid' })]));
+    card.appendChild(el('p', { class: 'see', text: 'Compare ' + fx.near + ', which is valid.' }));
+    card.appendChild(el('div', { class: 'btns' }, [button('See the counterexample', 'Open in Valid or Not?', () => openTruthTable(fx.p, fx.c))]));
+    return card;
+  }
+
+  function applyFilter() {
+    const terms = normalizeAscii(filterEl.value).toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    cards.forEach((c) => {
+      const hit = terms.every((t) => c.text.includes(t)) && !(onlyEl.checked && c.classical);
+      c.el.classList.toggle('hidden', !hit);
+      if (hit) shown++;
+    });
+    groups.forEach((g) => g.el.classList.toggle('hidden', !cards.some((c) => c.kind === g.kind && !c.el.classList.contains('hidden'))));
+    countEl.textContent = shown === cards.length ? `All ${cards.length} shown.` : shown ? `Showing ${shown} of ${cards.length}.` : 'Nothing matches.';
+  }
+
+  function init() {
+    filterEl = document.getElementById('form-filter');
+    onlyEl = document.getElementById('form-provable-only');
+    countEl = document.getElementById('form-count');
+    document.getElementById('forms-source').href = WIKI_FORMS_URL;
+
+    const rows = document.getElementById('typing-rows');
+    const codes = (list) => list.reduce((acc, x, k) => acc.concat(k ? [' '] : [], [el('code', { text: x })]), []);
+    const row = (sym, read, type, also) => rows.appendChild(el('tr', null, [
+      el('td', { class: 'sym', text: sym }), el('td', { text: read }), el('td', null, codes(type)), el('td', null, codes(also)),
+    ]));
+    SHORTCUTS.forEach((sc) => row(sc.sym, sc.read, [sc.type], sc.also));
+    row('( )', 'grouping', ['(', ')'], ['[', ']', '{', '}']);
+
+    const list = document.getElementById('form-list');
+    FORM_KINDS.forEach((g) => {
+      const forms = ARGUMENT_FORMS.filter((fm) => fm.kind === g.kind);
+      const box = el('div', { 'data-kind': g.kind }, [
+        el('h4', { text: `${g.title} (${forms.length})` }),
+        el('p', { class: 'help', text: g.blurb }),
+        el('div', { class: 'ex-grid' }, forms.map(formCard)),
+      ]);
+      groups.push({ kind: g.kind, el: box });
+      list.appendChild(box);
+    });
+    const fallacies = document.getElementById('fallacy-list');
+    FALLACIES.forEach((fx) => fallacies.appendChild(fallacyCard(fx)));
+
+    filterEl.addEventListener('input', () => { asciiInput(filterEl); applyFilter(); });
+    onlyEl.addEventListener('change', applyFilter);
+    document.querySelectorAll('#ref-jump button[data-jump]').forEach((b) => b.addEventListener('click', () => {
+      const target = document.getElementById(b.dataset.jump);
+      if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    applyFilter();
+  }
+  return { init };
+})();
+
+/* =====================================================================
    Tabs, self-test, boot
    ===================================================================== */
-const TAB_NAMES = ['checker', 'connective', 'valid', 'examples'];
+const TAB_NAMES = ['checker', 'connective', 'valid', 'examples', 'reference'];
 function activateTab(name) {
   document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('main .panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
@@ -1841,6 +2435,47 @@ function runSelfTest() {
     try { parse('PQ'); } catch (e) { return errorEcho(parseProblem(e)) === null; }
     return false;
   })());
+  // Reference tab.
+  const formCards = Array.from(document.querySelectorAll('#form-list .card.form'));
+  const refText = document.getElementById('tab-reference').textContent;
+  check('reference lists every argument form and mistake', formCards.length === ARGUMENT_FORMS.length
+    && document.querySelectorAll('#fallacy-list .card').length === FALLACIES.length);
+  check('reference marks the 8 forms that need a classical rule', formCards.filter((c) => c.querySelector('.pill.warn')).length === 8
+    && formCards.filter((c) => c.querySelector('.pill.good')).length === 26);
+  check('reference offers a Proof Checker button for each provable direction only', document.querySelectorAll('#form-list .btn.primary').length === 45
+    && !document.querySelector('#form-list [data-form="lem"] .btn.primary')
+    && document.querySelectorAll('#form-list [data-form="dn"] .btn.primary').length === 1
+    && document.querySelectorAll('#form-list [data-form="comm-or"] .btn.primary').length === 2);
+  check('reference rule tables name every rule', RULES.every((x) => refText.includes(x.label)));
+  check('reference typing table has every symbol', document.querySelectorAll('#typing-rows tr').length === SHORTCUTS.length + 1
+    && SHORTCUTS.every((sc) => refText.includes(sc.sym)));
+  check('reference links its source', /wikipedia\.org.*oldid=\d+#List_of_classically_valid_argument_forms$/.test(document.getElementById('forms-source').href));
+  check('reference filter narrows the list', (() => {
+    const box = document.getElementById('form-filter'), only = document.getElementById('form-provable-only');
+    const visible = () => formCards.filter((c) => !c.classList.contains('hidden')).map((c) => c.dataset.form).join();
+    const fire = (x, type) => x.dispatchEvent(new Event(type, { bubbles: true }));
+    const saved = [box.value, only.checked];
+    const got = [];
+    box.value = 'morgan'; fire(box, 'input'); got.push(visible());
+    only.checked = true; fire(only, 'change'); got.push(visible());
+    box.value = '~~'; only.checked = false; fire(box, 'input'); got.push(visible() + ' ' + box.value);
+    box.value = 'P|Q, ~P'; fire(box, 'input'); got.push(visible());
+    box.value = 'zzz'; fire(box, 'input'); got.push(visible() + document.getElementById('form-count').textContent);
+    box.value = ''; only.checked = true; fire(only, 'change'); got.push(String(formCards.filter((c) => !c.classList.contains('hidden')).length));
+    [box.value, only.checked] = saved; fire(box, 'input');
+    got.push(String(formCards.filter((c) => !c.classList.contains('hidden')).length));
+    return got.join(' / ') === 'dm1,dm2 / dm2 / dn ¬¬ / ds / Nothing matches. / 26 / 34';
+  })());
+  check('valid-or-not says whether the §1.4 rules can prove it', (() => {
+    const pIn = document.getElementById('vn-premises'), cIn = document.getElementById('vn-concl'), box = document.getElementById('vn-out');
+    const saved = [pIn.value, cIn.value];
+    const look = (p, c) => { ValidOrNot.set(p, c); return [box.querySelector('.verdict').textContent, box.querySelector('.note-warn') ? 'note' : 'no note']; };
+    const a = look('', 'P ∨ ¬P'), b = look('P → Q, ¬Q', '¬P'), c = look('P → Q, Q', 'P');
+    ValidOrNot.set(saved[0], saved[1]);
+    return /^✓ Always true/.test(a[0]) && !/can be proved/.test(a[0]) && a[1] === 'note'
+      && /^✓ Valid.*It can be proved with the §1\.4 rules\.$/.test(b[0]) && b[1] === 'no note'
+      && /^✗ Not valid/.test(c[0]) && c[1] === 'no note';
+  })());
   const summary = `${r.pass} passed, ${r.fail} failed`;
   const outEl = document.getElementById('selftest-output');
   outEl.hidden = false;
@@ -1855,6 +2490,7 @@ document.addEventListener('DOMContentLoaded', () => {
   Connective.init();
   ValidOrNot.init();
   Examples.init();
+  Reference.init();
   if (location.search.includes('selftest')) runSelfTest();
 });
 </script>
