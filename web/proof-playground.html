@@ -19,6 +19,7 @@
     --warn: #8a6100;
     --code-bg: #efece3;
     --bar: #c9a77c;
+    --bar2: #5b9aa0;
     --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
   }
   @media (prefers-color-scheme: dark) {
@@ -35,6 +36,7 @@
       --warn: #e3b341;
       --code-bg: #2a2b31;
       --bar: #8c6a3c;
+      --bar2: #3f7378;
       --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
     }
   }
@@ -117,7 +119,9 @@
   .stmt-cell { display: flex; align-items: stretch; min-width: 0; }
   .stmt-cell .bar { width: 0.85rem; flex: 0 0 0.85rem; border-left: 3px solid var(--bar); }
   .stmt-cell input { flex: 1; min-width: 0; }
+  .stmt-cell .bar.alt { border-left-color: var(--bar2); }
   .pline.assume .stmt-cell input { border-bottom: 3px solid var(--bar); }
+  .pline.assume.alt .stmt-cell input { border-bottom-color: var(--bar2); }
   .pline select, .pline input.cites { width: 100%; }
   .ctrls { display: flex; gap: 0.15rem; }
   .ctrls button { padding: 0.15rem 0.35rem; font-size: 0.8rem; }
@@ -248,7 +252,7 @@
       one level deeper. &rarr;-intro, &not;-intro and &or;-use close boxes. The level is set for you when you pick a rule,
       and you can change it with <b>&#8676;</b> / <b>&#8677;</b>. For example, use &#8676; to start case 2 beside
       case 1 instead of inside it. Each vertical bar is one open box, the same as one <code>·</code> in the lesson
-      tables.</p>
+      tables. Boxes at the same level alternate colour, so you can see where one case ends and the next begins.</p>
 
     <div class="goal-row">
       <label>Goal <input type="text" id="goal" class="formula" placeholder="e.g. (P ∨ Q) → (Q ∨ P)" autocomplete="off" spellcheck="false"></label>
@@ -865,6 +869,12 @@ const isPrefix = (a, b) => a.length <= b.length && a.every((x, k) => b[k] === x)
    lines: [{stmt, rule, cites, depth}]   (depth = number of open boxes)
    Returns per-line {ok, msg, f} plus the box structure.
    ===================================================================== */
+/* Colour parity of each box: boxes at the same depth alternate 0/1, so siblings differ. */
+function boxParity(boxes) {
+  const count = {}, par = new Map();
+  boxes.forEach((b) => { const c = count[b.depth] || 0; par.set(b.start, c % 2); count[b.depth] = c + 1; });
+  return par;
+}
 function checkProof(goalText, lines) {
   const n = lines.length;
   const out = { lines: lines.map(() => ({ ok: true, msg: '', f: null })), scope: [], boxes: [], boxAt: {}, open: [] };
@@ -1810,6 +1820,11 @@ function runSelfTestCore() {
   check('unfinished ⊥ while typing', says('P → _', /Unfinished ⊥/));
   check('no symbol for true', says('P → True', /no symbol for “true”/) && says('⊤', /no symbol for “true”/));
   check('lowercase false points to ⊥', says('false', /Write ⊥/));
+  check('sibling boxes alternate colour', (() => {
+    const c = checkProof('P', [L('P ∨ Q', 'given', '', 0), L('P', 'assume', '', 1), L('Q', 'assume', '', 1)]);
+    const p = boxParity(c.boxes);
+    return p.get(1) !== p.get(2);
+  })());
   check('lesson box dots', says('· · P → Q', /box levels/));
   check('comma', says('P, Q', /can’t contain a comma/) && marks('P, Q', ','));
   check('Greek letter', says('φ → ψ', /A–Z, so “φ”/));
@@ -2124,9 +2139,15 @@ const Checker = (() => {
 
   function refresh() {
     chk = checkProof(state.goal, state.lines);
+    const parity = boxParity(chk.boxes);
     state.lines.forEach((ln, i) => {
       const row = linesEl.querySelector(`[data-i="${i}"]`);
       if (!row) return;
+      row.querySelectorAll('.bar').forEach((bar, d) => {
+        const s = chk.scope[i] && chk.scope[i][d];
+        bar.classList.toggle('alt', s !== undefined && parity.get(s) === 1);
+      });
+      row.classList.toggle('alt', ln.rule === 'assume' && parity.get(i) === 1);
       const r = chk.lines[i];
       const blank = !String(ln.stmt || '').trim() && !ln.rule;
       const mark = row.querySelector('.mark');
