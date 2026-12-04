@@ -245,6 +245,23 @@ always has none.
 Assuming something you're not allowed to assume (often the conclusion
 itself) is the classic error called **circular reasoning**.
 
+**A box produces a result.** Everything inside a box is conditional on its
+assumption: "suppose P, then ... Q" never says P is true, only that *if* P
+were, Q would be. Closing the box records that conditionality as a single
+new line outside it, and which line depends on the rule:
+
+| Box | Closed by | New line (outside the box) |
+|---|---|---|
+| assume P, last line Q | →-intro | P → Q |
+| assume P, last line ⊥ | ¬-intro | ¬P |
+| two boxes (assume A, assume B), same last line C | ∨-use | C (given A ∨ B) |
+
+Only that new line survives. The lines inside the box can't be used on their
+own afterward, and the assumption P itself is never established: it lives on
+only as the left side of P → Q (or inside ¬P). Think of the box as a small
+sub-proof with the assumption as its input and the last line as its output.
+
+
 **If you have nested assumptions, close them innermost first, like closing
 parentheses.** If you assumed P and then, inside that, assumed P as well
 (say, X then Y), you must discharge Y before you discharge X. You cannot
@@ -442,6 +459,45 @@ in front (previewed here, made precise in
 | 4 | Statement placed inside case 1's `·` scope | Nests case 2 inside case 1, making it silently assume P as well (§1.6's "close innermost first") | Close case 1 (reach line 3) before opening case 2 — the two boxes are siblings |
 | 6 | Justification: "∨-use, lines 3 and 5" | Cites only the two conclusions, leaving out the disjunction (line 1) and the two case sub-proofs as ranges (the §1.4 "Cites" column for ∨-use) | `∨-use (cases), line 1, lines 2–3, lines 4–5` |
 | 7 | Justification: "→-use, lines 1–6" | →-use (modus ponens) never produces a new →, and never cites a range — this line **builds** a new → from a whole sub-proof, which is always →-intro (the quick test in §1.4) | `→-intro, lines 1–6 (discharge assumption 1)` |
+
+### Worked example 3b: three boxes deep
+
+**Claim:** (P → Q) → (¬Q → ¬P)
+
+Nested assumptions are the easiest place to lose track. The trick is to work
+from the outside in, writing down what each box **owes** before opening the
+next one (§1.5). Each assumption comes from the main connective of the
+*current* goal:
+
+| Current goal | Main connective | So assume | Which then owes |
+|---|---|---|---|
+| (P → Q) → (¬Q → ¬P) | → | P → Q | ¬Q → ¬P |
+| ¬Q → ¬P | → | ¬Q | ¬P |
+| ¬P | ¬ | P | ⊥ |
+
+Now the proof is mostly filling in the middle of the innermost box:
+
+| # | Statement | Justification | Owe |
+|---|---|---|---|
+| 1 | · P → Q | Assumption (to prove the main →) | ¬Q → ¬P |
+| 2 | · · ¬Q | Assumption (to prove ¬Q → ¬P) | ¬P |
+| 3 | · · · P | Assumption (to prove ¬P) | ⊥ |
+| 4 | · · · Q | Modus ponens, lines 1 and 3 | ⊥ |
+| 5 | · · · ⊥ | ¬-use, lines 4 and 2 | box 3–5 done |
+| 6 | · · ¬P | ¬-intro, lines 3–5 (discharge assumption 3) | box 2–6 done |
+| 7 | · ¬Q → ¬P | →-intro, lines 2–6 (discharge assumption 2) | box 1–7 done |
+| 8 | (P → Q) → (¬Q → ¬P) | →-intro, lines 1–7 (discharge assumption 1) | done |
+
+Read the `·` counts to see the boxes closing innermost first: line 5 is three
+deep, line 6 two, line 7 one, line 8 none. Each closing rule cites the whole
+box it packages, so line 7 cites 2–6, including the nested box 3–5 (§1.6).
+Line 5 is ⊥ because ¬-use turns a statement and its negation (Q and ¬Q) into
+a contradiction, and a box ending in ⊥ is exactly what ¬-intro needs.
+
+**The same proof in English:**
+
+> Suppose P → Q. To show ¬Q → ¬P, suppose ¬Q. To show ¬P, suppose P. Then Q
+> by the first assumption, contradicting ¬Q. So ¬P. ∎
 
 ## 1.12 How this connects to sets
 
