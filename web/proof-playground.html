@@ -208,7 +208,6 @@
   .form .marks { display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; font-size: 0.82rem; }
   .form .marks .pill { font-size: 0.78rem; }
   .form .marks .dir { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-  .form .marks .dir.ok { color: var(--good); }
   .form .marks .dir.no { color: var(--warn); }
   .ex-grid p.see { font-style: italic; }
   .form .acts { margin-top: auto; display: flex; flex-direction: column; gap: 0.45rem; }
@@ -249,7 +248,7 @@
     <h2>Proof Checker</h2>
     <p class="help">Each row matches a row of the lesson tables: <b>Statement</b>, <b>Rule</b>, and the line numbers
       it <b>cites</b> (e.g. <code>2, 3</code> or <code>1, 2&ndash;3, 4&ndash;5</code>). An <b>Assumption</b> opens a box
-      one level deeper. &rarr;-intro, &not;-intro and &or;-use close boxes. The level is set for you when you pick a rule,
+      one level deeper. &rarr;-intro, &not;-intro, &or;-use and proof by contradiction close boxes. The level is set for you when you pick a rule,
       and you can change it with <b>&#8676;</b> / <b>&#8677;</b>. For example, use &#8676; to start case 2 beside
       case 1 instead of inside it. Each vertical bar is one open box, the same as one <code>·</code> in the lesson
       tables. Boxes at the same level alternate colour, so you can see where one case ends and the next begins.</p>
@@ -354,7 +353,8 @@
     <h3 id="ref-rules">The rules <span class="muted">(&sect;1.4)</span></h3>
     <p class="help">These are the only rules the Proof Checker accepts. Every connective has one rule that builds it
       (intro) and one that takes it apart (use). The main connective of what you owe tells you which intro rule to
-      reach for.</p>
+      reach for. Proof by contradiction is the one extra rule: it works for any statement, and it is there for when
+      the others get stuck.</p>
     <div class="table-scroll">
       <table class="ref">
         <tr><th>To prove</th><th>Do this</th><th>Rule</th><th>Cites</th></tr>
@@ -377,7 +377,11 @@
       <table class="ref">
         <tr><th>Starting lines</th><th>What it is</th><th>Rule</th><th>Cites</th></tr>
         <tr><td class="sym">any</td><td>A fact you are handed. It goes at the top, outside every box.</td><td>Given</td><td>nothing</td></tr>
-        <tr><td class="sym">any</td><td>Something you suppose for now. It opens a box one level deeper, which →-intro, ¬-intro or ∨-use later closes.</td><td>Assumption</td><td>nothing</td></tr>
+        <tr><td class="sym">any</td><td>Something you suppose for now. It opens a box one level deeper, which →-intro, ¬-intro, ∨-use or proof by contradiction later closes.</td><td>Assumption</td><td>nothing</td></tr>
+      </table>
+      <table class="ref">
+        <tr><th>To prove</th><th>Do this</th><th>Rule</th><th>Cites</th></tr>
+        <tr><td class="sym">any P</td><td>Assume ¬P, then derive ⊥.</td><td>Proof by contradiction</td><td>a box that assumes ¬P and ends in ⊥, as a range</td></tr>
       </table>
     </div>
 
@@ -410,15 +414,14 @@
     <p class="help">Standard patterns of reasoning and their usual names. <b>⊢</b> is read “therefore”: the
       premises are on its left and the conclusion on its right. Every form here is valid: no truth-table row makes
       the premises true and the conclusion false.</p>
-    <p class="help">Valid is not the same as provable here. The &sect;1.4 rules have no double-negation or
-      proof-by-contradiction rule, so a few forms can’t be proved in the Proof Checker. Each form is marked
-      <span class="pill good">Provable with the §1.4 rules</span> or
-      <span class="pill warn">Needs a classical rule</span>.</p>
-    <p class="help">For anything provable, <b>Try it yourself</b> loads the premises as Givens and the conclusion as
-      the goal, and <b>Show proof</b> loads a finished proof to step through one line at a time.</p>
+    <p class="help">Every form here can be proved in the Proof Checker, but a few only with <b>proof by
+      contradiction</b>: the other rules can’t prove them on their own (&sect;1.4). Those forms are marked
+      <span class="pill warn">Needs proof by contradiction</span>.</p>
+    <p class="help"><b>Try it yourself</b> loads the premises as Givens and the conclusion as the goal, and
+      <b>Show proof</b> loads a finished proof to step through one line at a time.</p>
     <div class="form-filter">
       <input type="text" id="form-filter" class="formula" placeholder="Filter by name or symbols, e.g. morgan or ¬¬" autocomplete="off" spellcheck="false" aria-label="Filter argument forms">
-      <label><input type="checkbox" id="form-provable-only"> Hide forms that need a classical rule</label>
+      <label><input type="checkbox" id="form-provable-only"> Hide forms that need proof by contradiction</label>
       <span id="form-count" class="muted"></span>
     </div>
     <div id="form-list"></div>
@@ -709,15 +712,15 @@ function truthTable(premises, concl) {
   return { vars, rows, counterexamples: rows.filter((r) => r.counter).length };
 }
 
-/* ---------- Provability with the §1.4 rules ----------
-   "True in every row" and "provable with the §1.4 rules" are different things. The rules
-   have no double-negation or proof-by-contradiction rule (they are the rules of
-   intuitionistic logic), so some valid statements, such as P ∨ ¬P, have no proof here.
-   argumentStanding says where an argument stands:
+/* ---------- Which arguments need proof by contradiction ----------
+   With proof by contradiction, the §1.4 rules prove exactly the arguments that are true in
+   every row (they are complete for classical logic). Without it they are the rules of
+   intuitionistic logic, and some valid statements, such as P ∨ ¬P, have no proof.
+   searchProof decides provability without proof by contradiction, so argumentStanding says:
      'invalid'    some row makes the premises true and the conclusion false
-     'provable'   the §1.4 rules can prove it
-     'classical'  valid, but out of reach of the §1.4 rules
-     'unknown'    too big to decide */
+     'provable'   provable without proof by contradiction
+     'classical'  valid, but only provable with proof by contradiction
+     'unknown'    too big to decide which */
 const PROVE_MAX_STEPS = 20000, PROVE_MAX_DEPTH = 1500;
 
 function argumentStanding(premises, concl, maxSteps = PROVE_MAX_STEPS) {
@@ -742,7 +745,7 @@ function findsCounterexample(premises, concl, maxVars = 12) {
   return false;
 }
 
-// Do the §1.4 rules prove concl from premises? true or false, or null if the search was
+// Do the §1.4 rules without proof by contradiction prove concl from premises? true or false, or null if the search was
 // cut off. It is Dyckhoff's contraction-free sequent calculus (G4ip): every rule makes
 // the problem smaller, so the search always stops without any loop checking.
 function searchProof(premises, concl, maxSteps = PROVE_MAX_STEPS) {
@@ -813,6 +816,7 @@ const RULES = [
   { id: 'notE',    label: '¬-use',                group: 'Use (take apart)' },
   { id: 'iffE',    label: '↔-use',                group: 'Use (take apart)' },
   { id: 'exfalso', label: 'ex falso',             group: 'Use (take apart)' },
+  { id: 'pbc',     label: 'Proof by contradiction', group: 'Contradiction', closes: true },
 ];
 const RULE = Object.fromEntries(RULES.map((r) => [r.id, r]));
 
@@ -1017,8 +1021,23 @@ function checkProof(goalText, lines) {
           } else {
             if (bx.concl.t !== 'bot') return fail(i, `¬-intro needs the box to end in ⊥ (a contradiction). Line ${bx.b} is ${show(bx.concl)}.`);
             const want = Not(bx.assume);
+            if (bx.assume.t === 'not' && eq(f, bx.assume.a))
+              return fail(i, `¬-intro on the box ${bx.a}–${bx.b} gives ${show(want)}, not ${show(f)}. To get ${show(f)} itself from a box that assumes ${show(bx.assume)}, use proof by contradiction.`);
             if (!eq(f, want)) return fail(i, `¬-intro on the box ${bx.a}–${bx.b} gives ${show(want)}.`);
           }
+          return;
+        }
+
+        case 'pbc': {
+          const nm = 'Proof by contradiction';
+          if (L.length && G.length) return fail(i, `${nm} cites one range covering the whole box (e.g. 2–7), not separate pieces (§1.6).`);
+          if (L.length) return fail(i, `${nm} cites the whole box as one range, like 2–7, not single lines. It packages up the entire sub-proof (§1.6).`);
+          need(0, 1, `${nm} cites exactly one range: the box it closes.`);
+          const bx = box(G[0]);
+          if (bx.concl.t !== 'bot') return fail(i, `${nm} needs the box to end in ⊥ (a contradiction). Line ${bx.b} is ${show(bx.concl)}.`);
+          if (bx.assume.t !== 'not')
+            return fail(i, `${nm} closes a box that assumes a negation, ¬X, and concludes X. Line ${bx.a} assumes ${show(bx.assume)}, which isn’t a ¬. A box that assumes ${show(bx.assume)} and ends in ⊥ gives ${show(Not(bx.assume))}: that is ¬-intro.`);
+          if (!eq(f, bx.assume.a)) return fail(i, `${nm} on the box ${bx.a}–${bx.b} gives ${show(bx.assume.a)}: the box assumed ${show(bx.assume)}, and that led to ⊥.`);
           return;
         }
 
@@ -1170,7 +1189,13 @@ function proofState(chk) {
           const g = chk.lines[j].f;
           if (g && g.t === 'or' && isPrefix(chk.scope[j], box.parent) && (eq(g.a, A) || eq(g.b, A))) caseOf = j + 1;
         }
+        // Proof by contradiction: assuming ¬X to prove X (or a part of what you owe).
+        const target = A.t === 'not' ? [owe, ...parts].find((c) => eq(c, A.a)) : null;
         if (caseOf) { next = owe; kind = 'case'; how = `case box for line ${caseOf}: same goal in each case`; }
+        else if (target) {
+          next = Bot; kind = 'pbc';
+          how = `line ${s + 1} assumed ${show(A)} to prove ${show(target)} by contradiction${target !== owe ? ', part of ' + show(owe) : ''}, so now you owe ⊥`;
+        }
         else { next = null; kind = '?'; how = `line ${s + 1} doesn’t match what you owe. What was this assumption for?`; }
       }
     } else if (owe === null) how = 'unknown, because an outer assumption didn’t match';
@@ -1189,11 +1214,11 @@ function backwardHint(owe) {
   switch (owe.t) {
     case 'imp': return `You owe ${s}. Its main connective is →, so the intro rule is →-intro: add an Assumption of ${show(owe.a)} (one level deeper) and work toward ${show(owe.b)}.`;
     case 'and': return `You owe ${s}. Its main connective is ∧: get ${show(owe.a)} and ${show(owe.b)} each on a line by itself, then use ∧-intro.`;
-    case 'or': return `You owe ${s}. ∨-intro needs ${show(owe.a)} or ${show(owe.b)} on a line by itself. If you can’t get either one directly, look for an ∨ you already have and split it into cases.`;
+    case 'or': return `You owe ${s}. ∨-intro needs ${show(owe.a)} or ${show(owe.b)} on a line by itself. If you can’t get either one directly, look for an ∨ you already have and split it into cases. If that fails too, use proof by contradiction: assume ${show(Not(owe))} and work toward ⊥.`;
     case 'not': return `You owe ${s}. ¬-intro: assume ${show(owe.a)} (one level deeper) and work toward ⊥.`;
     case 'iff': return `You owe ${s}. ↔-intro: prove ${show(Imp(owe.a, owe.b))} and ${show(Imp(owe.b, owe.a))} as separate lines.`;
     case 'bot': return 'You owe ⊥. Look for a statement R and its negation ¬R that you can both get, then use ¬-use.';
-    default: return `You owe ${s}, a single letter. No intro rule builds it, so work forward from what you have.`;
+    default: return `You owe ${s}, a single letter. No intro rule builds it, so work forward from what you have. If you get stuck, use proof by contradiction: assume ${show(Not(owe))} and work toward ⊥.`;
   }
 }
 
@@ -1224,14 +1249,14 @@ function hintFor(chk) {
   const top = st.levels[st.levels.length - 1];
   const owe = top.f;
   if (!chk.lines.length) return ['Find the main connective of the goal (§1.3), then check the intro table in §1.4 for how to start.', backwardHint(chk.goal)];
-  if (!owe) return ['The innermost assumption doesn’t match what you owe. Ask what goal it was meant to help prove (§1.5). Maybe it should be an antecedent of the goal, or one side of an ∨ you’re splitting into cases.'];
+  if (!owe) return ['The innermost assumption doesn’t match what you owe. Ask what goal it was meant to help prove (§1.5). Maybe it should be an antecedent of the goal, one side of an ∨ you’re splitting into cases, or the negation of what you owe (proof by contradiction).'];
   if (top.got) {
     if (!chk.open.length) return [`You have the goal on line ${top.got}, but the proof has to end with it. Make it the last line at the outermost level.`];
     const s = chk.open[chk.open.length - 1];
     const lastIsIt = top.got === chk.lines.length;
     const where = lastIsIt ? '' : ` It also has to be the last line in the box (you have it on line ${top.got}).`;
     if (top.kind === 'case') return [`This case has reached ${show(owe)}.${where} Close this case box and do the other case as a sibling box (⇤). When both cases reach it, ∨-use combines them.`];
-    const rule = top.kind === 'not' ? '¬-intro' : '→-intro';
+    const rule = top.kind === 'not' ? '¬-intro' : top.kind === 'pbc' ? 'proof by contradiction' : '→-intro';
     return [`You have what this box owes (${show(owe)}).${where} Close the box opened at line ${s + 1}: add a line one level out, justified by ${rule}, citing the whole box as a range.`];
   }
   return [backwardHint(owe), ...forwardHints(st.have, owe)];
@@ -1247,7 +1272,7 @@ function toMarkdown(goalText, lines) {
     let just = label;
     const c = pc.error ? String(ln.cites || '').trim() : formatCites(pc.items);
     if (c) just += ', ' + c;
-    if ((ln.rule === 'impI' || ln.rule === 'notI') && pc.items && pc.items[0] && pc.items[0].k === 'range') just += ` (discharge assumption ${pc.items[0].a})`;
+    if ((ln.rule === 'impI' || ln.rule === 'notI' || ln.rule === 'pbc') && pc.items && pc.items[0] && pc.items[0].k === 'range') just += ` (discharge assumption ${pc.items[0].a})`;
     rows.push(`| ${i + 1} | ${dots}${normalizeAscii(ln.stmt || '').trim().replace(/\|/g, '\\|')} | ${just} |`);
   });
   return rows.join('\n');
@@ -1308,12 +1333,53 @@ const EXAMPLES = [
       L('(P ∨ Q) → (Q ∨ P)', 'impI', '1–6', 0),
     ],
   },
+  {
+    id: 'we3b', tag: 'Worked example 3b · §1.11', kind: 'worked',
+    title: 'Three boxes deep',
+    goal: '(P → (Q → R)) → ((P → Q) → (P → R))',
+    blurb: 'Three nested assumptions. Write down what each box owes before opening the next, then close them innermost first.',
+    lines: [
+      L('P → (Q → R)', 'assume', '', 1),
+      L('P → Q', 'assume', '', 2),
+      L('P', 'assume', '', 3),
+      L('Q → R', 'mp', '1, 3', 3),
+      L('Q', 'mp', '2, 3', 3),
+      L('R', 'mp', '4, 5', 3),
+      L('P → R', 'impI', '3–6', 2),
+      L('(P → Q) → (P → R)', 'impI', '2–7', 1),
+      L('(P → (Q → R)) → ((P → Q) → (P → R))', 'impI', '1–8', 0),
+    ],
+  },
+  {
+    id: 'we3c', tag: 'Worked example 3c · §1.11', kind: 'worked',
+    title: 'De Morgan, by contradiction',
+    goal: '¬(P ∧ Q) → (¬P ∨ ¬Q)',
+    blurb: 'Neither ¬P nor ¬Q can be reached directly, so assume ¬P ∨ ¬Q is false and derive ⊥. Uses proof by contradiction three times.',
+    lines: [
+      L('¬(P ∧ Q)', 'assume', '', 1),
+      L('¬(¬P ∨ ¬Q)', 'assume', '', 2, 'Assume the negation of what this box owes (¬P ∨ ¬Q). Proof by contradiction will close it.'),
+      L('¬P', 'assume', '', 3, 'To get P, assume ¬P.'),
+      L('¬P ∨ ¬Q', 'orI', '3', 3),
+      L('⊥', 'notE', '4, 2', 3),
+      L('P', 'pbc', '3–5', 2),
+      L('¬Q', 'assume', '', 3, 'To get Q, assume ¬Q.'),
+      L('¬P ∨ ¬Q', 'orI', '7', 3),
+      L('⊥', 'notE', '8, 2', 3),
+      L('Q', 'pbc', '7–9', 2),
+      L('P ∧ Q', 'andI', '6, 10', 2),
+      L('⊥', 'notE', '11, 1', 2),
+      L('¬P ∨ ¬Q', 'pbc', '2–12', 1),
+      L('¬(P ∧ Q) → (¬P ∨ ¬Q)', 'impI', '1–13', 0),
+    ],
+  },
   { id: 'ex1', tag: 'Exercise 1', kind: 'exercise', title: 'And commutes', goal: '(P ∧ Q) → (Q ∧ P)',
     blurb: 'Uses ∧-use and ∧-intro.', lines: [] },
   { id: 'ex2', tag: 'Exercise 2', kind: 'exercise', title: 'Contrapositive', goal: '(P → Q) → (¬Q → ¬P)',
     blurb: 'To prove ¬P, assume P and reach ⊥. ¬-use turns Q and ¬Q into ⊥.', lines: [] },
   { id: 'ex3', tag: 'Exercise 3', kind: 'exercise', title: 'Distributing ∧ over ∨', goal: '(P ∧ (Q ∨ R)) → ((P ∧ Q) ∨ (P ∧ R))',
     blurb: 'Take the ∨ out of the ∧ first, then split it into cases.', lines: [] },
+  { id: 'dr10', tag: 'Drill 10', kind: 'exercise', title: 'The converse of Exercise 2', goal: '(¬Q → ¬P) → (P → Q)',
+    blurb: 'To get Q, nothing builds a single letter, so use proof by contradiction: assume ¬Q and reach ⊥.', lines: [] },
   {
     id: 'dr8', tag: 'Drill 8', kind: 'drill', title: 'Fix the justifications',
     goal: 'Q → R',
@@ -1376,7 +1442,7 @@ const VN_PRESETS = [
      kind 'equiv':  l ⊣⊢ r   (both directions)
      kind 'taut':   ⊢ c      (no premises)
    says is a plain-English reading, see is where the form turns up in Lesson 1. Whether
-   the §1.4 rules can prove a form is computed (argumentStanding), not stored here.
+   a form needs proof by contradiction is computed (argumentStanding), not stored here.
    ===================================================================== */
 const WIKI_FORMS_URL = 'https://en.wikipedia.org/w/index.php?title=Propositional_logic&oldid=1386418672#List_of_classically_valid_argument_forms';
 
@@ -1481,11 +1547,12 @@ const SHORTCUTS = [
   { sym: '⊥', read: 'contradiction (“bottom”)', type: '_|_', also: ['False'] },
 ];
 
-/* A worked proof for every direction the §1.4 rules can prove, keyed 'form id:direction'
+/* A worked proof for every direction of every form, keyed 'form id:direction'
    (0 is the form as written, or left to right; 1 is right to left). Each line is
    [statement, rule, cites, depth, note]. The premises are not listed: they go in front
    as Givens, so a proof with two premises starts at line 3. The self-test runs every
-   one of these through checkProof. */
+   one of these through checkProof, and checks that a proof uses proof by contradiction
+   exactly when its direction needs it. */
 const ONE_LINE_CASE = 'This case is one line: its assumption is already what both cases must reach.';
 const FORM_PROOFS = {
   'mp:0': [['Q', 'mp', '1, 2', 0]],
@@ -1522,6 +1589,18 @@ const FORM_PROOFS = {
   'comp-or:0': [
     ['P', 'assume', '', 1], ['P → Q', 'assume', '', 2], ['Q', 'mp', '2, 3', 2], ['Q ∨ R', 'orI', '4', 2], ['P → R', 'assume', '', 2],
     ['R', 'mp', '2, 6', 2], ['Q ∨ R', 'orI', '7', 2], ['Q ∨ R', 'orE', '1, 3–5, 6–8', 1], ['P → (Q ∨ R)', 'impI', '2–9', 0]],
+  'comp-or:1': [
+    ['¬((P → Q) ∨ (P → R))', 'assume', '', 1, 'Assume the negation of the conclusion. Proof by contradiction will close this box.'], ['R', 'assume', '', 2, 'First get ¬R: assume R and derive ⊥.'],
+    ['P', 'assume', '', 3], ['R ∧ R', 'andI', '3, 3', 3, 'To end this box with R, restate it: ∧-intro on line 3 with itself, then ∧-use.'],
+    ['R', 'andE', '5', 3], ['P → R', 'impI', '4–6', 2], ['(P → Q) ∨ (P → R)', 'orI', '7', 2], ['⊥', 'notE', '8, 2', 2],
+    ['¬R', 'notI', '3–9', 1], ['P', 'assume', '', 2], ['Q ∨ R', 'mp', '1, 11', 2], ['Q', 'assume', '', 3, ONE_LINE_CASE],
+    ['R', 'assume', '', 3], ['⊥', 'notE', '14, 10', 3], ['Q', 'exfalso', '15', 3], ['Q', 'orE', '12, 13–13, 14–16', 2],
+    ['P → Q', 'impI', '11–17', 1], ['(P → Q) ∨ (P → R)', 'orI', '18', 1], ['⊥', 'notE', '19, 2', 1],
+    ['(P → Q) ∨ (P → R)', 'pbc', '2–20', 0]],
+  'dm1:0': [
+    ['¬(¬P ∨ ¬Q)', 'assume', '', 1, 'Assume the negation of the conclusion. Proof by contradiction will close this box.'], ['¬P', 'assume', '', 2, 'To get P, assume ¬P and derive ⊥.'],
+    ['¬P ∨ ¬Q', 'orI', '3', 2], ['⊥', 'notE', '4, 2', 2], ['P', 'pbc', '3–5', 1], ['¬Q', 'assume', '', 2], ['¬P ∨ ¬Q', 'orI', '7', 2],
+    ['⊥', 'notE', '8, 2', 2], ['Q', 'pbc', '7–9', 1], ['P ∧ Q', 'andI', '6, 10', 1], ['⊥', 'notE', '11, 1', 1], ['¬P ∨ ¬Q', 'pbc', '2–12', 0]],
   'dm1:1': [
     ['P ∧ Q', 'assume', '', 1], ['¬P', 'assume', '', 2], ['P', 'andE', '2', 2], ['⊥', 'notE', '3, 4', 2], ['¬Q', 'assume', '', 2],
     ['Q', 'andE', '2', 2], ['⊥', 'notE', '6, 7', 2], ['⊥', 'orE', '1, 3–5, 6–8', 1], ['¬(P ∧ Q)', 'notI', '2–9', 0]],
@@ -1573,9 +1652,16 @@ const FORM_PROOFS = {
     ['P', 'assume', '', 2], ['P ∨ (Q ∧ R)', 'orI', '7', 2], ['R', 'assume', '', 2], ['Q ∧ R', 'andI', '6, 9', 2], ['P ∨ (Q ∧ R)', 'orI', '10', 2],
     ['P ∨ (Q ∧ R)', 'orE', '3, 7–8, 9–11', 1], ['P ∨ (Q ∧ R)', 'orE', '2, 4–5, 6–12', 0]],
   'dn:0': [['¬P', 'assume', '', 1], ['⊥', 'notE', '1, 2', 1], ['¬¬P', 'notI', '2–3', 0]],
+  'dn:1': [['¬P', 'assume', '', 1, 'Assume the negation of the conclusion. Proof by contradiction will close this box.'], ['⊥', 'notE', '2, 1', 1], ['P', 'pbc', '2–3', 0]],
   'transp:0': [
     ['¬Q', 'assume', '', 1], ['P', 'assume', '', 2], ['Q', 'mp', '1, 3', 2], ['⊥', 'notE', '2, 4', 2], ['¬P', 'notI', '3–5', 1],
     ['¬Q → ¬P', 'impI', '2–6', 0]],
+  'transp:1': [
+    ['P', 'assume', '', 1], ['¬Q', 'assume', '', 2, 'To get Q, assume ¬Q and derive ⊥.'], ['¬P', 'mp', '1, 3', 2], ['⊥', 'notE', '2, 4', 2],
+    ['Q', 'pbc', '3–5', 1], ['P → Q', 'impI', '2–6', 0]],
+  'mat-imp:0': [
+    ['¬(¬P ∨ Q)', 'assume', '', 1, 'Assume the negation of the conclusion. Proof by contradiction will close this box.'], ['P', 'assume', '', 2], ['Q', 'mp', '1, 3', 2], ['¬P ∨ Q', 'orI', '4', 2],
+    ['⊥', 'notE', '5, 2', 2], ['¬P', 'notI', '3–6', 1], ['¬P ∨ Q', 'orI', '7', 1], ['⊥', 'notE', '8, 2', 1], ['¬P ∨ Q', 'pbc', '2–9', 0]],
   'mat-imp:1': [
     ['P', 'assume', '', 1], ['¬P', 'assume', '', 2], ['⊥', 'notE', '2, 3', 2], ['Q', 'exfalso', '4', 2], ['Q', 'assume', '', 2, ONE_LINE_CASE],
     ['Q', 'orE', '1, 3–5, 6–6', 1], ['P → Q', 'impI', '2–7', 0]],
@@ -1583,11 +1669,22 @@ const FORM_PROOFS = {
     ['P', 'assume', '', 1], ['Q', 'iffE', '1, 2', 1], ['P → Q', 'impI', '2–3', 0], ['Q', 'assume', '', 1], ['P', 'iffE', '1, 5', 1],
     ['Q → P', 'impI', '5–6', 0], ['(P → Q) ∧ (Q → P)', 'andI', '4, 7', 0]],
   'mat-eq1:1': [['P → Q', 'andE', '1', 0], ['Q → P', 'andE', '1', 0], ['P ↔ Q', 'iffI', '2, 3', 0]],
+  'mat-eq2:0': [
+    ['¬((P ∧ Q) ∨ (¬P ∧ ¬Q))', 'assume', '', 1, 'Assume the negation of the conclusion. Proof by contradiction will close this box.'], ['P', 'assume', '', 2], ['Q', 'iffE', '1, 3', 2], ['P ∧ Q', 'andI', '3, 4', 2],
+    ['(P ∧ Q) ∨ (¬P ∧ ¬Q)', 'orI', '5', 2], ['⊥', 'notE', '6, 2', 2], ['¬P', 'notI', '3–7', 1], ['Q', 'assume', '', 2],
+    ['P', 'iffE', '1, 9', 2], ['⊥', 'notE', '10, 8', 2], ['¬Q', 'notI', '9–11', 1], ['¬P ∧ ¬Q', 'andI', '8, 12', 1],
+    ['(P ∧ Q) ∨ (¬P ∧ ¬Q)', 'orI', '13', 1], ['⊥', 'notE', '14, 2', 1], ['(P ∧ Q) ∨ (¬P ∧ ¬Q)', 'pbc', '2–15', 0]],
   'mat-eq2:1': [
     ['P', 'assume', '', 1], ['P ∧ Q', 'assume', '', 2], ['Q', 'andE', '3', 2], ['¬P ∧ ¬Q', 'assume', '', 2], ['¬P', 'andE', '5', 2],
     ['⊥', 'notE', '2, 6', 2], ['Q', 'exfalso', '7', 2], ['Q', 'orE', '1, 3–4, 5–8', 1], ['P → Q', 'impI', '2–9', 0], ['Q', 'assume', '', 1],
     ['P ∧ Q', 'assume', '', 2], ['P', 'andE', '12', 2], ['¬P ∧ ¬Q', 'assume', '', 2], ['¬Q', 'andE', '14', 2], ['⊥', 'notE', '11, 15', 2],
     ['P', 'exfalso', '16', 2], ['P', 'orE', '1, 12–13, 14–17', 1], ['Q → P', 'impI', '11–18', 0], ['P ↔ Q', 'iffI', '10, 19', 0]],
+  'mat-eq3:0': [
+    ['¬(P ∨ ¬Q)', 'assume', '', 1, 'Prove each side of the ∧ by contradiction. First assume ¬(P ∨ ¬Q).'], ['Q', 'assume', '', 2],
+    ['P', 'iffE', '1, 3', 2], ['P ∨ ¬Q', 'orI', '4', 2], ['⊥', 'notE', '5, 2', 2], ['¬Q', 'notI', '3–6', 1], ['P ∨ ¬Q', 'orI', '7', 1],
+    ['⊥', 'notE', '8, 2', 1], ['P ∨ ¬Q', 'pbc', '2–9', 0], ['¬(¬P ∨ Q)', 'assume', '', 1], ['P', 'assume', '', 2], ['Q', 'iffE', '1, 12', 2],
+    ['¬P ∨ Q', 'orI', '13', 2], ['⊥', 'notE', '14, 11', 2], ['¬P', 'notI', '12–15', 1], ['¬P ∨ Q', 'orI', '16', 1],
+    ['⊥', 'notE', '17, 11', 1], ['¬P ∨ Q', 'pbc', '11–18', 0], ['(P ∨ ¬Q) ∧ (¬P ∨ Q)', 'andI', '10, 19', 0]],
   'mat-eq3:1': [
     ['P ∨ ¬Q', 'andE', '1', 0], ['¬P ∨ Q', 'andE', '1', 0], ['P', 'assume', '', 1], ['¬P', 'assume', '', 2], ['⊥', 'notE', '4, 5', 2],
     ['Q', 'exfalso', '6', 2], ['Q', 'assume', '', 2, ONE_LINE_CASE], ['Q', 'orE', '3, 5–7, 8–8', 1], ['P → Q', 'impI', '4–9', 0],
@@ -1600,6 +1697,9 @@ const FORM_PROOFS = {
   'idem-and:0': [['P ∧ P', 'andI', '1, 1', 0, '∧-intro may cite the same line for both sides.']],
   'idem-and:1': [['P', 'andE', '1', 0]],
   'lnc:0': [['P ∧ ¬P', 'assume', '', 1], ['P', 'andE', '1', 1], ['¬P', 'andE', '1', 1], ['⊥', 'notE', '2, 3', 1], ['¬(P ∧ ¬P)', 'notI', '1–4', 0]],
+  'lem:0': [
+    ['¬(P ∨ ¬P)', 'assume', '', 1, 'Assume the negation of the conclusion. Proof by contradiction will close this box.'], ['P', 'assume', '', 2], ['P ∨ ¬P', 'orI', '2', 2], ['⊥', 'notE', '3, 1', 2],
+    ['¬P', 'notI', '2–4', 1], ['P ∨ ¬P', 'orI', '5', 1], ['⊥', 'notE', '6, 1', 1], ['P ∨ ¬P', 'pbc', '1–7', 0]],
 };
 
 // A form as one or two arguments {p: premises, c: conclusion}: an equivalence is two.
@@ -1631,23 +1731,22 @@ function stepSplit(lines) {
   return { shown: lines.slice(0, shown), queue: lines.slice(shown) };
 }
 
-const CLASSICAL_NOTE = 'It needs a classical rule such as double negation (¬¬P ⊢ P), which Lesson 1 doesn’t have.';
+const PBC_NOTE = 'It needs proof by contradiction (§1.4): the other rules can’t prove it on their own.';
 
-// A goal that is valid but out of reach of the §1.4 rules: say so before anyone gets stuck.
+// A goal that needs proof by contradiction: say so before anyone gets stuck.
 function goalAdvice(goal, givens) {
   if (!goal || argumentStanding(givens, goal) !== 'classical') return '';
-  return (givens.length ? 'This goal does follow from the givens' : 'This goal is true in every row')
-    + ', but the §1.4 rules can’t prove it. ' + CLASSICAL_NOTE + ' See the Reference tab.';
+  return PBC_NOTE + ' At some point, assume the negation of what you owe, derive ⊥, and close that box with proof by contradiction.';
 }
 
 const INTRO_FOR = {
   imp: '→-intro: assume the left side (one level deeper) and derive the right side.',
   and: '∧-intro: prove each side on its own line, then combine them.',
-  or: '∨-intro: get one side on a line by itself. If you can’t, split an ∨ you have into cases.',
+  or: '∨-intro: get one side on a line by itself. If you can’t, split an ∨ you have into cases, or use proof by contradiction.',
   not: '¬-intro: assume what is being negated, then derive ⊥.',
   iff: '↔-intro: prove both directions as separate → lines.',
   bot: 'There is no intro rule for ⊥ itself. You get it from R and ¬R with ¬-use.',
-  var: 'A single letter has no intro rule. Get it by working forward from what you have.',
+  var: 'A single letter has no intro rule. Get it by working forward from what you have, or by proof by contradiction.',
 };
 
 /* =====================================================================
@@ -1704,6 +1803,12 @@ function runSelfTestCore() {
     L('Q', 'andE', '2', 0), L('Q → R', 'mp', '1, 3', 0), L('R', 'mp', '4, 5', 0),
   ];
   check('drill 9 solved', checkProof('R', dr9).complete);
+  const dr10 = [
+    L('¬Q → ¬P', 'assume', '', 1), L('P', 'assume', '', 2), L('¬Q', 'assume', '', 3), L('¬P', 'mp', '1, 3', 3), L('⊥', 'notE', '2, 4', 3),
+    L('Q', 'pbc', '3–5', 2), L('P → Q', 'impI', '2–6', 1), L('(¬Q → ¬P) → (P → Q)', 'impI', '1–7', 0),
+  ];
+  check('drill 10 solved, and it needs proof by contradiction where exercise 2 does not', checkProof('(¬Q → ¬P) → (P → Q)', dr10).complete
+    && argumentStanding([], parse('(¬Q → ¬P) → (P → Q)')) === 'classical' && argumentStanding([], parse('(P → Q) → (¬Q → ¬P)')) === 'provable');
   check('drill 8 as loaded is not complete', !checkProof('Q → R', EXAMPLES.find((e) => e.id === 'dr8').lines).complete);
 
   // Small proofs exercising ¬, ↔, ex falso.
@@ -1724,6 +1829,7 @@ function runSelfTestCore() {
   const exf = [L('P', 'given', '', 0), L('¬P', 'given', '', 0), L('⊥', 'notE', '1, 2', 0), L('Q', 'exfalso', '3', 0)];
   check('ex falso proof', checkProof('Q', exf).complete);
 
+
   // 4. Mistakes galleries: each mutated proof must be flagged on the right line, with the right message.
   const mutate = (id, k, patch) => {
     const e = EXAMPLES.find((x) => x.id === id);
@@ -1736,6 +1842,34 @@ function runSelfTestCore() {
     const r = c.lines[k - 1];
     return !r.ok && re.test(r.msg) && !c.complete;
   };
+
+  // Proof by contradiction: a box that assumes ¬X and ends in ⊥ gives X.
+  const dne = [L('¬¬P', 'given', '', 0), L('¬P', 'assume', '', 1), L('⊥', 'notE', '2, 1', 1), L('P', 'pbc', '2–3', 0)];
+  const pbcWith = (k, patch) => {
+    const ls = dne.map((x) => ({ ...x }));
+    Object.assign(ls[k - 1], patch);
+    return { goal: 'P', lines: ls };
+  };
+  check('proof by contradiction: ¬¬P ⊢ P', checkProof('P', dne).complete);
+  check('proof by contradiction: cites a range, not lines', flagged(pbcWith(4, { cites: '2, 3' }), 4, /whole box as one range/));
+  check('proof by contradiction: box must end in ⊥', flagged({ goal: 'P', lines: [L('¬¬P', 'given', '', 0), L('¬P', 'assume', '', 1), L('P', 'pbc', '2–2', 0)] }, 3, /end in ⊥/));
+  check('proof by contradiction: box must assume a negation', flagged({ goal: '¬P', lines: [L('P', 'given', '', 0), L('¬P', 'given', '', 0),
+    L('P', 'assume', '', 1), L('⊥', 'notE', '1, 2', 1), L('¬P', 'pbc', '3–4', 0)] }, 5, /isn’t a ¬.*¬-intro/));
+  check('proof by contradiction: wrong conclusion', flagged(pbcWith(4, { stmt: '¬¬P' }), 4, /gives P: the box assumed ¬P/));
+  check('¬-intro on a ¬X box that concludes X points to proof by contradiction', flagged(pbcWith(4, { rule: 'notI' }), 4, /gives ¬¬P, not P.*proof by contradiction/));
+  check('proof by contradiction: De Morgan needs it and checks out', checkProof('¬(A ∧ B) → ¬A ∨ ¬B', [
+    L('¬(A ∧ B)', 'assume', '', 1), L('¬(¬A ∨ ¬B)', 'assume', '', 2), L('¬A', 'assume', '', 3), L('¬A ∨ ¬B', 'orI', '3', 3),
+    L('⊥', 'notE', '4, 2', 3), L('A', 'pbc', '3–5', 2), L('¬B', 'assume', '', 3), L('¬A ∨ ¬B', 'orI', '7', 3), L('⊥', 'notE', '8, 2', 3),
+    L('B', 'pbc', '7–9', 2), L('A ∧ B', 'andI', '6, 10', 2), L('⊥', 'notE', '11, 1', 2), L('¬A ∨ ¬B', 'pbc', '2–12', 1),
+    L('¬(A ∧ B) → ¬A ∨ ¬B', 'impI', '1–13', 0)]).complete);
+  check('owe: assuming ¬X to prove X means you owe ⊥', (() => {
+    const lv = proofState(checkProof('P', dne.slice(0, 2))).levels[1];
+    const part = proofState(checkProof('P ∧ Q', [L('¬P', 'assume', '', 1)])).levels[1];
+    return eq(lv.f, Bot) && lv.kind === 'pbc' && /by contradiction/.test(lv.how) && eq(part.f, Bot) && /part of P ∧ Q/.test(part.how);
+  })());
+  check('hint: a proof-by-contradiction box that reached ⊥ says how to close it', /proof by contradiction/.test(hintFor(checkProof('P', dne.slice(0, 3))).join(' ')));
+  check('hint: owing a letter mentions proof by contradiction', /assume ¬P/.test(backwardHint(V('P'))));
+  check('export: proof by contradiction discharges its assumption', toMarkdown('P', dne).includes('Proof by contradiction, lines 2–3 (discharge assumption 2)'));
   check('gallery: "assume" in statement', flagged(mutate('we2', 1, { stmt: 'assume (P → Q) ∧ (P → R)' }), 1, /not “assume P”.*Rule column/));
   check('gallery: MP straight on an ∧', flagged(mutate('we2', 5, { cites: '1, 2' }), 5, /∧-use on its own line/));
   check('gallery: MP with one line', flagged(mutate('we2', 5, { cites: '3' }), 5, /two lines/));
@@ -1896,16 +2030,16 @@ function runSelfTestCore() {
   check('↔-use: other line is not a side', (() => { const r = checkProof('Q', [L('P ↔ Q', 'given', '', 0), L('R', 'given', '', 0), L('Q', 'iffE', '1, 2', 0)]).lines[2]; return !r.ok && /one side of P ↔ Q/.test(r.msg); })());
   check('↔-use: no ↔ cited', (() => { const r = checkProof('Q', [L('P', 'given', '', 0), L('Q', 'given', '', 0), L('Q', 'iffE', '1, 2', 0)]).lines[2]; return !r.ok && /Neither cited line is an ↔/.test(r.msg); })());
 
-  // 13. Provability with the §1.4 rules (argumentStanding / searchProof).
+  // 13. Which arguments need proof by contradiction (argumentStanding / searchProof).
   const stands = (p, c) => argumentStanding(p.map((x) => parse(x)), parse(c));
-  check('provable: the §1.4 rules themselves', [
+  check('provable without proof by contradiction: the other §1.4 rules themselves', [
     [['P', 'Q'], 'P ∧ Q'], [['P ∧ Q'], 'Q'], [['P'], 'P ∨ Q'], [['P → Q', 'P'], 'Q'], [['P', '¬P'], '⊥'], [['⊥'], 'P'],
     [['P ↔ Q', 'Q'], 'P'], [['P → Q', 'Q → P'], 'P ↔ Q'], [[], 'P → P'], [['P ∨ Q', 'P → R', 'Q → R'], 'R'], [['P'], 'Q → P'],
   ].every(([p, c]) => stands(p, c) === 'provable'));
-  check('provable without a classical rule', [
+  check('provable without proof by contradiction', [
     [[], '¬¬(P ∨ ¬P)'], [['¬¬¬P'], '¬P'], [['P'], '¬¬P'], [[], '¬¬(¬¬P → P)'], [['¬P ∨ ¬Q'], '¬(P ∧ Q)'], [[], '¬¬¬P ↔ ¬P'],
   ].every(([p, c]) => stands(p, c) === 'provable'));
-  check('valid but needs a classical rule', [
+  check('valid but needs proof by contradiction', [
     [[], 'P ∨ ¬P'], [['¬¬P'], 'P'], [[], '((P → Q) → P) → P'], [[], '(P → Q) ∨ (Q → P)'], [[], '¬P ∨ ¬¬P'],
     [['¬(P ∧ Q)'], '¬P ∨ ¬Q'], [['¬Q → ¬P'], 'P → Q'], [['¬P → ⊥'], 'P'],
   ].every(([p, c]) => stands(p, c) === 'classical'));
@@ -1933,8 +2067,9 @@ function runSelfTestCore() {
   })());
   check('search gives up cleanly at its step limit', searchProof([], parse('(P → Q) → (¬Q → ¬P)'), 3) === null
     && argumentStanding([], parse('(P → Q) → (¬Q → ¬P)'), 3) === 'unknown');
-  check('goal advice only for valid-but-unprovable goals', /can’t prove it/.test(goalAdvice(parse('P ∨ ¬P'), []))
-    && /follow from the givens/.test(goalAdvice(parse('P'), [parse('¬¬P')]))
+  check('goal advice only for goals that need proof by contradiction', /needs proof by contradiction/.test(goalAdvice(parse('P ∨ ¬P'), []))
+    && /assume the negation of what you owe/.test(goalAdvice(parse('P'), [parse('¬¬P')]))
+    && /needs proof by contradiction/.test(goalAdvice(parse('¬(A ∧ B) → ¬A ∨ ¬B'), []))
     && goalAdvice(parse('P → P'), []) === '' && goalAdvice(parse('P'), []) === '' && goalAdvice(null, []) === '');
 
   // 14. Reference: the argument forms list.
@@ -1944,11 +2079,11 @@ function runSelfTestCore() {
   const status = ARGUMENT_FORMS.map((fm) => ({ fm, dirs: (() => { try { return formStatus(fm); } catch (e) { return null; } })() }));
   check('every form parses', status.every((x) => x.dirs));
   check('every form is valid (no counterexample row), in every direction', status.every((x) => x.dirs && x.dirs.every((d) => d.standing === 'provable' || d.standing === 'classical')));
-  check('53 directions: 45 provable, 8 need a classical rule', (() => {
+  check('53 directions: 45 provable without proof by contradiction, 8 need it', (() => {
     const all = status.flatMap((x) => x.dirs || []);
     return all.length === 53 && all.filter((d) => d.standing === 'provable').length === 45 && all.filter((d) => d.standing === 'classical').length === 8;
   })());
-  check('exactly these directions need a classical rule', status.flatMap((x) => (x.dirs || []).filter((d) => d.standing !== 'provable').map((d) => x.fm.id + ': ' + d.text)).sort().join(' | ') === [
+  check('exactly these directions need proof by contradiction', status.flatMap((x) => (x.dirs || []).filter((d) => d.standing !== 'provable').map((d) => x.fm.id + ': ' + d.text)).sort().join(' | ') === [
     'comp-or: P → (Q ∨ R) ⊢ (P → Q) ∨ (P → R)', 'dm1: ¬(P ∧ Q) ⊢ ¬P ∨ ¬Q', 'dn: ¬¬P ⊢ P', 'lem: ⊢ P ∨ ¬P', 'mat-eq2: P ↔ Q ⊢ (P ∧ Q) ∨ (¬P ∧ ¬Q)',
     'mat-eq3: P ↔ Q ⊢ (P ∨ ¬Q) ∧ (¬P ∨ Q)', 'mat-imp: P → Q ⊢ ¬P ∨ Q', 'transp: ¬Q → ¬P ⊢ P → Q',
   ].sort().join(' | '));
@@ -1959,23 +2094,27 @@ function runSelfTestCore() {
   check('every listed way of typing a symbol gives that symbol', SHORTCUTS.length === 6
     && SHORTCUTS.every((sc) => [sc.type, ...sc.also].every((x) => normalizeAscii(x) === sc.sym && Array.from(x).reduce((v, k) => normalizeAscii(v + k), '') === sc.sym)));
 
-  // 15. "Provable" must mean the Proof Checker really accepts a proof. Every provable direction
-  // has a stored proof, and each is checked starting from exactly what the Reference tab
-  // loads: the premises as Givens and the conclusion as the goal.
+  // 15. The Proof Checker must really accept a proof of every direction. Each stored proof is
+  // checked starting from exactly what the Reference tab loads: the premises as Givens and the
+  // conclusion as the goal.
   const dirList = status.flatMap((x) => (x.dirs || []).map((d, k) => ({ ...d, key: x.fm.id + ':' + k, name: x.fm.name })));
-  dirList.filter((d) => d.standing === 'provable').forEach((d) => {
+  dirList.forEach((d) => {
     const res = d.proof ? checkProof(d.c, d.proof) : null;
     const badLines = res ? res.lines.map((r, k) => (r.ok ? null : (k + 1) + ': ' + r.msg)).filter(Boolean) : ['no stored proof'];
     check(`checker accepts the proof of ${d.name}: ${d.text}` + (badLines.length ? ' [' + badLines.join(' | ') + ']' : ''), !!res && res.complete);
   });
-  check('45 stored proofs: one for each provable direction and no others', Object.keys(FORM_PROOFS).length === 45
-    && Object.keys(FORM_PROOFS).sort().join() === dirList.filter((d) => d.standing === 'provable').map((d) => d.key).sort().join()
-    && dirList.every((d) => (d.standing === 'provable') === !!d.proof));
+  check('53 stored proofs: one for each direction and no others', Object.keys(FORM_PROOFS).length === 53
+    && Object.keys(FORM_PROOFS).sort().join() === dirList.map((d) => d.key).sort().join()
+    && dirList.every((d) => !!d.proof));
+  // The marks must agree with the proofs: a direction that needs proof by contradiction has a
+  // proof that uses it, and one that doesn't need it has a proof that doesn't use it.
+  check('stored proofs use proof by contradiction exactly when the direction needs it', dirList.every((d) =>
+    !!d.proof && d.proof.some((ln) => ln.rule === 'pbc') === (d.standing === 'classical')));
   check('stored proofs start with the premises as Givens and add none of their own', dirList.filter((d) => d.proof).every((d) =>
     d.proof.slice(0, d.p.length).every((ln, k) => ln.rule === 'given' && ln.stmt === d.p[k] && ln.depth === 0)
     && d.proof.slice(d.p.length).every((ln) => ln.rule !== 'given') && d.proof.length > d.p.length));
   check('stored proofs keep their notes', formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'ds'), 0)[5].note === ONE_LINE_CASE
-    && formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'mp'), 0)[2].note === '' && formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'lem'), 0) === null);
+    && formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'mp'), 0)[2].note === '' && /negation of the conclusion/.test(formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'lem'), 0)[0].note));
   check('stepping through shows the Givens first, then one line at a time', (() => {
     const ds = stepSplit(formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'ds'), 0));
     const lnc = stepSplit(formProof(ARGUMENT_FORMS.find((fm) => fm.id === 'lnc'), 0));
@@ -2165,7 +2304,7 @@ const Checker = (() => {
     exportBox.classList.add('hidden');
   }
 
-  // A warning when the goal is valid but the §1.4 rules can't reach it. The answer only
+  // A note when the goal needs proof by contradiction. The answer only
   // depends on the goal and the givens, so it is recomputed only when those change.
   function goalNote() {
     if (!chk.goal) return '';
@@ -2358,9 +2497,9 @@ const ValidOrNot = (() => {
       out.appendChild(el('p', { class: 'verdict good', text: (prem.length
         ? '✓ Valid: no row makes every premise true and the conclusion false.'
         : '✓ Always true (a tautology): every row is T.')
-        + (standing === 'provable' ? ' It can be proved with the §1.4 rules.' : '') }));
-      if (standing === 'classical') out.appendChild(el('p', { class: 'note-warn', text: 'But the §1.4 rules can’t prove it. ' + CLASSICAL_NOTE + ' See the Reference tab.' }));
-      if (standing === 'unknown') out.appendChild(el('p', { class: 'note-warn', text: 'It is too large to tell whether the §1.4 rules can prove it.' }));
+        + ' It can be proved with the §1.4 rules.' }));
+      if (standing === 'classical') out.appendChild(el('p', { class: 'note-warn', text: PBC_NOTE + ' See the Reference tab.' }));
+      if (standing === 'unknown') out.appendChild(el('p', { class: 'note-warn', text: 'It is too large to tell whether it needs proof by contradiction.' }));
     } else {
       out.appendChild(el('p', { class: 'verdict bad', text: `✗ Not valid: ${tt.counterexamples} counterexample row${tt.counterexamples > 1 ? 's' : ''} (highlighted)${prem.length ? ', where every premise is true but the conclusion is false' : ', where the statement is false'}. So no proof of this ${kind} can exist.` }));
     }
@@ -2459,23 +2598,21 @@ const Reference = (() => {
     card.appendChild(el('div', { class: 'claim', text: formText(fm) }));
     card.appendChild(el('p', { text: fm.says }));
 
-    const marks = el('div', { class: 'marks' });
-    if (!classical) {
-      marks.appendChild(el('span', { class: 'pill good', text: 'Provable with the §1.4 rules' + (dirs.length > 1 ? ', both directions' : '') }));
-    } else if (dirs.length === 1) {
-      marks.appendChild(el('span', { class: 'pill warn', text: 'Needs a classical rule' }));
-    } else {
-      marks.appendChild(el('span', { class: 'pill warn', text: 'One direction needs a classical rule' }));
-      dirs.forEach((d) => {
-        const ok = d.standing === 'provable';
-        marks.appendChild(el('span', { class: 'dir ' + (ok ? 'ok' : 'no'), text: (ok ? '✓ ' : '✗ ') + d.text + (ok ? '   provable' : '   needs a classical rule') }));
-      });
+    // Only forms that need proof by contradiction are marked. For an equivalence, say which direction.
+    if (classical) {
+      const marks = el('div', { class: 'marks' });
+      if (dirs.length === 1) {
+        marks.appendChild(el('span', { class: 'pill warn', text: 'Needs proof by contradiction' }));
+      } else {
+        marks.appendChild(el('span', { class: 'pill warn', text: 'One direction needs proof by contradiction' }));
+        dirs.filter((d) => d.standing !== 'provable').forEach((d) => marks.appendChild(el('span', { class: 'dir no', text: d.text })));
+      }
+      card.appendChild(marks);
     }
-    card.appendChild(marks);
     if (fm.see) card.appendChild(el('p', { class: 'see', text: fm.see }));
 
     // Buttons. A form with one direction keeps them in one row. An equivalence gets a row
-    // for each direction it can prove, labelled with that direction.
+    // for each direction, labelled with that direction.
     const acts = el('div', { class: 'acts' });
     const top = el('div', { class: 'btns' });
     // An equivalence is one statement for the truth table: left ↔ right.
@@ -2484,7 +2621,6 @@ const Reference = (() => {
       : button('Truth table', 'Open in Valid or Not?', () => openTruthTable(dirs[0].p, dirs[0].c)));
     acts.appendChild(top);
     dirs.forEach((d, k) => {
-      if (d.standing !== 'provable') return;
       const made = [button('Try it yourself', 'Load the goal' + (d.p.length ? ' and the Givens' : '') + ' into the Proof Checker: ' + d.text,
         () => loadIntoChecker({ goal: d.c, lines: givenLines(d.p) }, 'blank'), true)];
       made[0].dataset.act = 'try';
@@ -2612,17 +2748,18 @@ function runSelfTest() {
   const refText = document.getElementById('tab-reference').textContent;
   check('reference lists every argument form and mistake', formCards.length === ARGUMENT_FORMS.length
     && document.querySelectorAll('#fallacy-list .card').length === FALLACIES.length);
-  check('reference marks the 8 forms that need a classical rule', formCards.filter((c) => c.querySelector('.pill.warn')).length === 8
-    && formCards.filter((c) => c.querySelector('.pill.good')).length === 26);
-  check('reference offers a Proof Checker button for each provable direction only', document.querySelectorAll('#form-list .btn.primary').length === 45
-    && !document.querySelector('#form-list [data-form="lem"] .btn.primary')
-    && document.querySelectorAll('#form-list [data-form="dn"] .btn.primary').length === 1
+  check('reference marks the 8 forms that need proof by contradiction', formCards.filter((c) => c.querySelector('.pill.warn')).length === 8
+    && formCards.filter((c) => c.querySelector('.marks')).length === 8 && !document.querySelector('#form-list .pill.good')
+    && Array.from(document.querySelectorAll('#form-list [data-form="mat-imp"] .marks .dir')).map((x) => x.textContent).join() === 'P → Q ⊢ ¬P ∨ Q');
+  check('reference offers a Proof Checker button for every direction', document.querySelectorAll('#form-list .btn.primary').length === 53
+    && document.querySelectorAll('#form-list [data-form="lem"] .btn.primary').length === 1
+    && document.querySelectorAll('#form-list [data-form="dn"] .btn.primary').length === 2
     && document.querySelectorAll('#form-list [data-form="comm-or"] .btn.primary').length === 2);
-  check('reference offers a worked proof for each provable direction only', document.querySelectorAll('#form-list [data-act="proof"]').length === 45
-    && document.querySelectorAll('#form-list [data-act="try"]').length === 45
-    && !document.querySelector('#form-list [data-form="lem"] [data-act]')
-    && Array.from(document.querySelectorAll('#form-list [data-form="dn"] [data-act]')).map((b) => b.dataset.act + b.dataset.dir).join() === 'try0,proof0'
-    && Array.from(document.querySelectorAll('#form-list [data-form="mat-imp"] [data-act]')).map((b) => b.dataset.act + b.dataset.dir).join() === 'try1,proof1'
+  check('reference offers a worked proof for every direction', document.querySelectorAll('#form-list [data-act="proof"]').length === 53
+    && document.querySelectorAll('#form-list [data-act="try"]').length === 53
+    && Array.from(document.querySelectorAll('#form-list [data-form="lem"] [data-act]')).map((b) => b.dataset.act + b.dataset.dir).join() === 'try0,proof0'
+    && Array.from(document.querySelectorAll('#form-list [data-form="dn"] [data-act]')).map((b) => b.dataset.act + b.dataset.dir).join() === 'try0,proof0,try1,proof1'
+    && Array.from(document.querySelectorAll('#form-list [data-form="mat-imp"] [data-act]')).map((b) => b.dataset.act + b.dataset.dir).join() === 'try0,proof0,try1,proof1'
     && Array.from(document.querySelectorAll('#form-list [data-form="comm-or"] .dir-row .dir')).map((x) => x.textContent).join(' / ') === 'P ∨ Q ⊢ Q ∨ P / Q ∨ P ⊢ P ∨ Q'
     && !document.querySelector('#form-list [data-form="mt"] .dir-row'));
   check('reveal buttons exist', !!document.getElementById('btn-reveal') && !!document.getElementById('btn-reveal-all'));
@@ -2646,13 +2783,13 @@ function runSelfTest() {
     got.push(String(formCards.filter((c) => !c.classList.contains('hidden')).length));
     return got.join(' / ') === 'dm1,dm2 / dm2 / dn ¬¬ / ds / Nothing matches. / 26 / 34';
   })());
-  check('valid-or-not says whether the §1.4 rules can prove it', (() => {
+  check('valid-or-not says whether it needs proof by contradiction', (() => {
     const pIn = document.getElementById('vn-premises'), cIn = document.getElementById('vn-concl'), box = document.getElementById('vn-out');
     const saved = [pIn.value, cIn.value];
-    const look = (p, c) => { ValidOrNot.set(p, c); return [box.querySelector('.verdict').textContent, box.querySelector('.note-warn') ? 'note' : 'no note']; };
+    const look = (p, c) => { ValidOrNot.set(p, c); const n = box.querySelector('.note-warn'); return [box.querySelector('.verdict').textContent, n ? n.textContent : 'no note']; };
     const a = look('', 'P ∨ ¬P'), b = look('P → Q, ¬Q', '¬P'), c = look('P → Q, Q', 'P');
     ValidOrNot.set(saved[0], saved[1]);
-    return /^✓ Always true/.test(a[0]) && !/can be proved/.test(a[0]) && a[1] === 'note'
+    return /^✓ Always true.*It can be proved with the §1\.4 rules\.$/.test(a[0]) && /needs proof by contradiction/.test(a[1])
       && /^✓ Valid.*It can be proved with the §1\.4 rules\.$/.test(b[0]) && b[1] === 'no note'
       && /^✗ Not valid/.test(c[0]) && c[1] === 'no note';
   })());
