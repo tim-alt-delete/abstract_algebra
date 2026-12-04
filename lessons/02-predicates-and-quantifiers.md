@@ -252,6 +252,16 @@ only row where `P → Q` is false is P true, Q false). So disproving `A ⊆ B`
 reduces to: **find one specific x with x ∈ A and x ∉ B.** That one value is
 all ∃-intro needs.
 
+**One step here needs proof by contradiction** (Lesson 1, §1.4). The second
+row works both ways with the other rules alone, and so does going from
+`∃x, ¬P(x)` to `¬∀x, P(x)`: assume `∀x, P(x)`, and the witness gives a
+contradiction. But going from `¬∀x, P(x)` to `∃x, ¬P(x)` is harder, because
+nothing tells you which x fails. You assume `¬∃x, ¬P(x)`, use proof by
+contradiction to show that every x satisfies P, and that contradicts
+`¬∀x, P(x)`. The same is true of `¬(P → Q) ⟺ P ∧ ¬Q` above: getting P out of
+`¬(P → Q)` needs proof by contradiction. These are the classical steps that
+ordinary mathematics takes for granted.
+
 **Negating through multiple quantifiers:** push the ¬ in from the outside,
 one quantifier at a time, flipping each as you pass it:
 

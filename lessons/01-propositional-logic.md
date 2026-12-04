@@ -145,13 +145,14 @@ already have it:
 
 **Writing a contradiction.** A contradiction gets its own line in a proof,
 written **⊥** (read "bottom"): a statement that is always false. ¬-use is how
-you get a ⊥ line, and the two rules that consume one are ¬-intro (a box that
-ends in ⊥ proves the negation of its assumption) and ex falso (from ⊥,
-anything follows).
+you get a ⊥ line, and three rules consume one: ¬-intro (a box that ends in ⊥
+proves the negation of its assumption), ex falso (from ⊥, anything follows),
+and proof by contradiction (below).
 
 Memorize the pattern, not just the table: **every connective has exactly one
 intro rule (builds it) and one use rule (takes it apart)**, and they are
-opposites. ∧-intro takes two separate lines and glues them together;
+opposites. (Proof by contradiction, below, is the one rule outside this
+pattern.) ∧-intro takes two separate lines and glues them together;
 ∧-use takes a glued line and splits it apart. →-intro takes an entire
 sub-proof and packages it into a single implication line; modus ponens
 unpacks an implication using one more fact. If you're not sure which one you
@@ -181,6 +182,51 @@ A few more points to notice:
 - **Modus ponens needs two separate lines, not one.** From P → Q alone you
   cannot conclude Q — you also need P on its own line. "P → Q is true" tells
   you nothing about whether P itself is true.
+
+### One more rule: proof by contradiction
+
+The rules in the two tables can't prove everything that is true in every
+row. The simplest example: from ¬¬P they can't get back to P. Try it: assume
+¬P, and ¬-use with ¬¬P gives ⊥ at once. But ¬-intro then gives ¬¬P, which is
+what you started with. ¬-intro only ever *adds* a ¬, and no rule in the
+tables turns ¬¬P back into P. So there is one more rule:
+
+| Goal | To **prove** it | Rule name | Cites |
+|---|---|---|---|
+| **any statement P** | **Assume ¬P**, then derive ⊥. | proof by contradiction | the whole sub-proof (a range) |
+
+| # | Statement | Justification |
+|---|---|---|
+| 1 | ¬¬P | Given |
+| 2 | · ¬P | Assumption (for contradiction) |
+| 3 | · ⊥ | ¬-use, lines 2 and 1 |
+| 4 | P | Proof by contradiction, lines 2–3 (discharge assumption 2) |
+
+Compare it with ¬-intro. Both close a box that ends in ⊥:
+
+- **¬-intro:** the box assumes P, and you conclude **¬P**. A ¬ is added.
+- **Proof by contradiction:** the box assumes **¬P**, and you conclude P. A ¬
+  is removed.
+
+**When to use it.** Try the other rules first. Reach for proof by
+contradiction when you owe a single letter, or an ∨ where you can't get
+either side on its own and there is no ∨ to split into cases. Assume the
+negation of what you owe. Now you owe ⊥, and the negated goal is one more
+fact to work forward from. Worked example 3c (§1.11) needs it three times.
+
+**It isn't circular reasoning.** §1.6 warns against assuming the conclusion.
+Here you assume its *negation*, and show that it leads to ⊥.
+
+**Why it's a separate rule.** It isn't tied to any connective, so it doesn't
+fit the intro/use pattern. Logic with every rule except this one is called
+**intuitionistic**. Adding it gives **classical** logic, which is the logic
+ordinary mathematics uses. You may meet it in other forms: **double negation
+elimination** (¬¬P ⊢ P, the example above) or the **law of the excluded
+middle** (⊢ P ∨ ¬P). Any one of the three lets you prove the other two. A few
+statements need it, such as one direction of De Morgan's law,
+¬(P ∧ Q) → ¬P ∨ ¬Q, and (¬Q → ¬P) → (P → Q). The proof playground's
+Reference tab marks which standard argument forms need it. In Lean, the
+`by_contra` tactic is this rule.
 
 ## 1.5 Goals vs. available facts
 
@@ -254,13 +300,13 @@ new line outside it, and which line depends on the rule:
 |---|---|---|
 | assume P, last line Q | →-intro | P → Q |
 | assume P, last line ⊥ | ¬-intro | ¬P |
+| assume ¬P, last line ⊥ | proof by contradiction | P |
 | two boxes (assume A, assume B), same last line C | ∨-use | C (given A ∨ B) |
 
 Only that new line survives. The lines inside the box can't be used on their
 own afterward, and the assumption P itself is never established: it lives on
 only as the left side of P → Q (or inside ¬P). Think of the box as a small
 sub-proof with the assumption as its input and the last line as its output.
-
 
 **If you have nested assumptions, close them innermost first, like closing
 parentheses.** If you assumed P and then, inside that, assumed P as well
@@ -272,9 +318,9 @@ can't *use* it as a bare fact afterward. The lines are still there, and
 **any rule that closes an assumption must cite the entire sub-proof it
 packages up**, as a range from the assumption to the conclusion — including
 any further nested assumptions inside it. This applies to every rule in
-§1.4's intro table whose "Cites" column says "a range" or "a sub-proof":
-→-intro, ¬-intro, and ∨-use (which closes **two** sub-proofs at once, so it
-cites two ranges, plus the disjunction line that licensed the cases in the
+§1.4 whose "Cites" column says "a range" or "a sub-proof": →-intro, ¬-intro,
+proof by contradiction, and ∨-use (which closes **two** sub-proofs at once, so
+it cites two ranges, plus the disjunction line that licensed the cases in the
 first place).
 
 For example, if assumption 1 contains a nested
@@ -302,6 +348,7 @@ not acceptable, with the reason each one fails.
 | "∧-use, line 4" when line 4 says P → Q | Wrong connective for the rule. ∧-use only applies to a line whose main connective is ∧. |
 | "Modus ponens, lines 2–7" to close an assumption and produce an →-statement | Wrong rule for what's being produced. Modus ponens never outputs a new →; it only strips one away. Building an → is always →-intro, and it cites the **whole range**, not two lines. |
 | "Modus ponens, lines 2, 7" (skips the nested lines) when closing a sub-proof that ran from 2 to 7 | The range must be contiguous. Discharging an inner assumption partway through doesn't remove those lines from the block being packaged — see §1.6. |
+| "¬-intro, lines 2–5" to conclude P from a box that assumed ¬P | ¬-intro adds a ¬: from that box it gives ¬¬P, not P. To remove the ¬ and conclude P, the rule is **proof by contradiction** (§1.4). |
 | "P and Q" in the Statement column | Use the symbol ∧, not the word "and" (similarly ∨ for "or", ¬ for "not"). Keeps every line unambiguous and matches how the goal itself is written. |
 
 **A justification you can trust looks like one of these:**
@@ -462,7 +509,7 @@ in front (previewed here, made precise in
 
 ### Worked example 3b: three boxes deep
 
-**Claim:** (P → Q) → (¬Q → ¬P)
+**Claim:** (P → (Q → R)) → ((P → Q) → (P → R))
 
 Nested assumptions are the easiest place to lose track. The trick is to work
 from the outside in, writing down what each box **owes** before opening the
@@ -471,33 +518,82 @@ next one (§1.5). Each assumption comes from the main connective of the
 
 | Current goal | Main connective | So assume | Which then owes |
 |---|---|---|---|
-| (P → Q) → (¬Q → ¬P) | → | P → Q | ¬Q → ¬P |
-| ¬Q → ¬P | → | ¬Q | ¬P |
-| ¬P | ¬ | P | ⊥ |
+| (P → (Q → R)) → ((P → Q) → (P → R)) | → | P → (Q → R) | (P → Q) → (P → R) |
+| (P → Q) → (P → R) | → | P → Q | P → R |
+| P → R | → | P | R |
 
 Now the proof is mostly filling in the middle of the innermost box:
 
 | # | Statement | Justification | Owe |
 |---|---|---|---|
-| 1 | · P → Q | Assumption (to prove the main →) | ¬Q → ¬P |
-| 2 | · · ¬Q | Assumption (to prove ¬Q → ¬P) | ¬P |
-| 3 | · · · P | Assumption (to prove ¬P) | ⊥ |
-| 4 | · · · Q | Modus ponens, lines 1 and 3 | ⊥ |
-| 5 | · · · ⊥ | ¬-use, lines 4 and 2 | box 3–5 done |
-| 6 | · · ¬P | ¬-intro, lines 3–5 (discharge assumption 3) | box 2–6 done |
-| 7 | · ¬Q → ¬P | →-intro, lines 2–6 (discharge assumption 2) | box 1–7 done |
-| 8 | (P → Q) → (¬Q → ¬P) | →-intro, lines 1–7 (discharge assumption 1) | done |
+| 1 | · P → (Q → R) | Assumption (to prove the main →) | (P → Q) → (P → R) |
+| 2 | · · P → Q | Assumption (to prove (P → Q) → (P → R)) | P → R |
+| 3 | · · · P | Assumption (to prove P → R) | R |
+| 4 | · · · Q → R | Modus ponens, lines 1 and 3 | R |
+| 5 | · · · Q | Modus ponens, lines 2 and 3 | R |
+| 6 | · · · R | Modus ponens, lines 4 and 5 | box 3–6 done |
+| 7 | · · P → R | →-intro, lines 3–6 (discharge assumption 3) | box 2–7 done |
+| 8 | · (P → Q) → (P → R) | →-intro, lines 2–7 (discharge assumption 2) | box 1–8 done |
+| 9 | (P → (Q → R)) → ((P → Q) → (P → R)) | →-intro, lines 1–8 (discharge assumption 1) | done |
 
-Read the `·` counts to see the boxes closing innermost first: line 5 is three
-deep, line 6 two, line 7 one, line 8 none. Each closing rule cites the whole
-box it packages, so line 7 cites 2–6, including the nested box 3–5 (§1.6).
-Line 5 is ⊥ because ¬-use turns a statement and its negation (Q and ¬Q) into
-a contradiction, and a box ending in ⊥ is exactly what ¬-intro needs.
+Read the `·` counts to see the boxes closing innermost first: line 6 is three
+deep, line 7 two, line 8 one, line 9 none. Each closing rule cites the whole
+box it packages, so line 8 cites 2–7, including the nested box 3–6 (§1.6).
+Line 3 is cited twice (lines 4 and 5): a fact on the have-list can be used as
+often as you like.
+
+Exercise 2 has the same three-deep shape, with a ¬ as the innermost goal.
 
 **The same proof in English:**
 
-> Suppose P → Q. To show ¬Q → ¬P, suppose ¬Q. To show ¬P, suppose P. Then Q
-> by the first assumption, contradicting ¬Q. So ¬P. ∎
+> Suppose P → (Q → R). To show (P → Q) → (P → R), suppose P → Q. To show
+> P → R, suppose P. Then Q → R by the first assumption and Q by the second,
+> so R. ∎
+
+### Worked example 3c: proof by contradiction
+
+**Claim:** ¬(P ∧ Q) → ¬P ∨ ¬Q
+
+This is one direction of De Morgan's law. Start the usual way: the main
+connective is →, so assume ¬(P ∧ Q), and now you owe ¬P ∨ ¬Q. ∨-intro would
+need ¬P or ¬Q on a line by itself, but ¬(P ∧ Q) only says that P and Q aren't
+both true, not which one fails. There's no ∨ to split into cases either. So
+use proof by contradiction (§1.4): assume ¬(¬P ∨ ¬Q) and work toward ⊥.
+
+| # | Statement | Justification | Owe |
+|---|---|---|---|
+| 1 | · ¬(P ∧ Q) | Assumption (to prove the main →) | ¬P ∨ ¬Q |
+| 2 | · · ¬(¬P ∨ ¬Q) | Assumption (for contradiction, to prove ¬P ∨ ¬Q) | ⊥ |
+| 3 | · · · ¬P | Assumption (for contradiction, to prove P) | ⊥ |
+| 4 | · · · ¬P ∨ ¬Q | ∨-intro, line 3 | ⊥ |
+| 5 | · · · ⊥ | ¬-use, lines 4 and 2 | box 3–5 done |
+| 6 | · · P | Proof by contradiction, lines 3–5 (discharge assumption 3) | ⊥ |
+| 7 | · · · ¬Q | Assumption (for contradiction, to prove Q) | ⊥ |
+| 8 | · · · ¬P ∨ ¬Q | ∨-intro, line 7 | ⊥ |
+| 9 | · · · ⊥ | ¬-use, lines 8 and 2 | box 7–9 done |
+| 10 | · · Q | Proof by contradiction, lines 7–9 (discharge assumption 7) | ⊥ |
+| 11 | · · P ∧ Q | ∧-intro, lines 6 and 10 | ⊥ |
+| 12 | · · ⊥ | ¬-use, lines 11 and 1 | box 2–12 done |
+| 13 | · ¬P ∨ ¬Q | Proof by contradiction, lines 2–12 (discharge assumption 2) | box 1–13 done |
+| 14 | ¬(P ∧ Q) → ¬P ∨ ¬Q | →-intro, lines 1–13 (discharge assumption 1) | done |
+
+Once line 2 is assumed, ¬P and ¬Q each lead straight to ⊥: either one gives
+¬P ∨ ¬Q by ∨-intro, which contradicts line 2. That is how lines 3–6 get P,
+and lines 7–10 get Q. Then P ∧ Q contradicts line 1. Boxes 3–5 and 7–9 are
+siblings: line 6 closes the first before line 7 opens the second.
+
+Without proof by contradiction this claim has no proof at all. The converse,
+¬P ∨ ¬Q → ¬(P ∧ Q), needs only the other rules. Try it as practice: it is
+∨-use inside ¬-intro.
+
+**The same proof in English:**
+
+> Suppose ¬(P ∧ Q), and suppose for contradiction that ¬P ∨ ¬Q is false. If
+> P were false, ¬P ∨ ¬Q would be true, which is impossible, so P. In the same
+> way, Q. So P ∧ Q, contradicting the first assumption. Hence ¬P ∨ ¬Q. ∎
+
+**In set terms** (§1.12): read P as "x ∈ A" and Q as "x ∈ B", and put "for
+every x" in front. The claim becomes (A ∩ B)ᶜ ⊆ Aᶜ ∪ Bᶜ.
 
 ## 1.12 How this connects to sets
 
@@ -542,9 +638,9 @@ these — each one targets a mistake from §1.7's table:
 5. If the rule is modus ponens or ∧-use or ∨-use, does it cite the number of
    lines that rule actually needs (two for modus ponens; see §1.4's "Cites"
    column)?
-6. If the rule is →-intro or ¬-intro, does it cite the **entire**
-   sub-proof as a contiguous range, including any nested assumptions inside
-   it (§1.6)?
+6. If the rule is →-intro, ¬-intro or proof by contradiction, does it cite
+   the **entire** sub-proof as a contiguous range, including any nested
+   assumptions inside it (§1.6)?
 7. Are assumptions closed **innermost first**?
 8. Does the final line match the **original claim** exactly, with no
    assumptions left open?
@@ -605,3 +701,7 @@ one-sentence English version.
    | 4 | Q | ? |
    | 5 | Q → R | ? |
    | 6 | R | ? |
+
+10. **Proof by contradiction.** Prove `(¬Q → ¬P) → (P → Q)`, the converse of
+    Exercise 2. *(hint: Q is a single letter, so no intro rule builds it.
+    Assume ¬Q and derive ⊥, §1.4)*
