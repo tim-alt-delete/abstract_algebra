@@ -1,6 +1,6 @@
 # Lesson 1: What a proof is, and the rules of logic
 
-> **Try it interactively:** [`web/proof-playground.html`](../web/proof-playground.html)
+> **Try it interactively:** the [Proof Playground](https://tim-alt-delete.github.io/math-playgrounds/proof-playground.html)
 > checks proofs written in this lesson's table format line by line. It also
 > shows the main connective of any statement, finds counterexample rows for
 > invalid arguments, and loads the worked examples, exercises, and drills

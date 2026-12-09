@@ -7,8 +7,9 @@ Format: paper proofs first (plain English + numbered justification tables),
 Lean versions added later once the logic is solid. One lesson at a time —
 do the exercises at the end of a lesson before moving to the next.
 
-**Playground:** [`web/proof-playground.html`](../web/proof-playground.html)
-is an interactive checker for Lesson 1's proof tables. Open it in a browser.
+**Playground:** the [Proof Playground](https://tim-alt-delete.github.io/math-playgrounds/proof-playground.html)
+is an interactive checker for Lesson 1's proof tables. It runs in the browser. The
+playgrounds live in their own repository, [math-playgrounds](https://github.com/tim-alt-delete/math-playgrounds).
 
 ## Roadmap
 
